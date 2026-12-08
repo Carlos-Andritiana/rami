@@ -24,7 +24,12 @@ class RamiResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final won = state.winnerId == myId;
     final draw = state.winnerId == null;
-    final title = draw ? 'Manche nulle' : (won ? 'Victoire !' : 'Manche perdue');
+    final title = state.gameFinished
+        ? (won ? 'Partie remportée !' : 'Partie terminée')
+        : (draw ? 'Manche nulle' : (won ? 'Victoire !' : 'Manche perdue'));
+    final subtitle = state.gameFinished
+        ? 'Victoire immédiate avec 3 jokers'
+        : 'Manche ${state.round} · le plus petit total gagne';
     return PopScope(
       canPop: false,
       child: Scaffold(
@@ -45,7 +50,7 @@ class RamiResultScreen extends StatelessWidget {
                           color: RamiColors.gold,
                         ),
                       ),
-                      Text('Manche ${state.round} · le plus petit total gagne',
+                      Text(subtitle,
                           style: const TextStyle(color: Colors.white70)),
                       const SizedBox(height: 20),
                       Expanded(

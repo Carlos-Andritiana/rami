@@ -11,9 +11,11 @@ class RamiGameState {
   List<RamiCard> drawPile;
   List<RamiCard> discardPile;
   List<RamiMeld> table;
+  Map<int, String> cardOwners;
   int turn;
   TurnPhase phase;
   bool finished;
+  bool gameFinished;
   String? winnerId;
   int round;
   int version; // +1 à chaque action (sert à la synchro en ligne)
@@ -24,14 +26,17 @@ class RamiGameState {
     required this.drawPile,
     required this.discardPile,
     List<RamiMeld>? table,
+    Map<int, String>? cardOwners,
     this.turn = 0,
     this.phase = TurnPhase.draw,
     this.finished = false,
+    this.gameFinished = false,
     this.winnerId,
     this.round = 1,
     this.version = 0,
     Map<String, int>? penalties,
   })  : table = table ?? [],
+        cardOwners = cardOwners ?? {},
         penalties = penalties ?? {};
 
   RamiPlayer get current => players[turn];
@@ -42,9 +47,11 @@ class RamiGameState {
         'draw': drawPile.map((c) => c.toJson()).toList(),
         'discard': discardPile.map((c) => c.toJson()).toList(),
         'table': table.map((m) => m.toJson()).toList(),
+        'cardOwners': cardOwners.map((id, owner) => MapEntry('$id', owner)),
         'turn': turn,
         'phase': phase.index,
         'finished': finished,
+        'gameFinished': gameFinished,
         'winner': winnerId,
         'round': round,
         'version': version,
@@ -55,6 +62,12 @@ class RamiGameState {
     List<RamiCard> cards(String k) => (j[k] as List)
         .map((e) => RamiCard.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
+    final rawOwners = j['cardOwners'];
+    final owners = rawOwners == null
+        ? <int, String>{}
+        : (rawOwners as Map).map<int, String>(
+            (id, owner) => MapEntry(int.parse(id.toString()), owner as String),
+          );
     return RamiGameState(
       players: (j['players'] as List)
           .map((e) => RamiPlayer.fromJson(Map<String, dynamic>.from(e as Map)))
@@ -64,9 +77,11 @@ class RamiGameState {
       table: (j['table'] as List)
           .map((e) => RamiMeld.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
+      cardOwners: owners,
       turn: j['turn'] as int,
       phase: TurnPhase.values[j['phase'] as int],
       finished: j['finished'] as bool,
+      gameFinished: (j['gameFinished'] as bool?) ?? false,
       winnerId: j['winner'] as String?,
       round: j['round'] as int,
       version: j['version'] as int,

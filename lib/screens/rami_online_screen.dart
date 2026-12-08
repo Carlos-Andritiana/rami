@@ -44,7 +44,7 @@ class _RamiOnlineScreenState extends ConsumerState<RamiOnlineScreen> {
                   return RamiResultScreen(
                     state: game,
                     myId: cur.uid ?? '',
-                    onNext: cur.isHost ? n.nextRound : null,
+                    onNext: cur.isHost && !game.gameFinished ? n.nextRound : null,
                     onQuit: () async {
                       await n.leave();
                       if (ctx.mounted) Navigator.of(ctx).popUntil((r) => r.isFirst);

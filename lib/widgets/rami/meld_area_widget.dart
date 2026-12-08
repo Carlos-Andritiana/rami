@@ -7,6 +7,8 @@ import 'playing_card_widget.dart';
 /// Combinaisons posées sur la table. Chaque combinaison accepte un drop (compléter).
 class MeldAreaWidget extends StatelessWidget {
   final List<RamiMeld> melds;
+  final Map<int, String> cardOwners;
+  final String viewerId;
   final Set<int> highlight; // index des combinaisons où la carte choisie va
   final void Function(int meldIndex) onTapMeld;
   final void Function(int cardId, int meldIndex) onDropCard;
@@ -15,6 +17,8 @@ class MeldAreaWidget extends StatelessWidget {
   const MeldAreaWidget({
     super.key,
     required this.melds,
+    required this.cardOwners,
+    required this.viewerId,
     required this.highlight,
     required this.onTapMeld,
     required this.onDropCard,
@@ -85,7 +89,11 @@ class MeldAreaWidget extends StatelessWidget {
                     for (var k = 0; k < m.cards.length; k++)
                       Positioned(
                         left: k * step,
-                        child: PlayingCardWidget(card: m.cards[k], width: cw),
+                        child: PlayingCardWidget(
+                          card: m.cards[k],
+                          faceUp: cardOwners[m.cards[k].id] == viewerId,
+                          width: cw,
+                        ),
                       ),
                   ],
                 ),

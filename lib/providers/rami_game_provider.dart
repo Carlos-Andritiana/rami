@@ -38,7 +38,7 @@ class RamiGameNotifier extends Notifier<RamiGameState?> {
 
   void nextRound() {
     final w = _work;
-    if (w == null) return;
+    if (w == null || w.gameFinished) return;
     _session++;
     _busy = false;
     _work = RamiEngine.nextRound(w);
@@ -61,7 +61,7 @@ class RamiGameNotifier extends Notifier<RamiGameState?> {
   String? _guard() {
     final w = _work;
     if (w == null || w.finished) return 'La manche est terminée.';
-    if (_busy || w.current.isBot) return "Ce n'est pas ton tour.";
+    if (_busy || w.current.id != 'me') return "Ce n'est pas ton tour.";
     return null;
   }
 

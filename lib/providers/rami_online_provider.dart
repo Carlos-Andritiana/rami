@@ -232,7 +232,7 @@ class RamiOnlineNotifier extends Notifier<RamiOnlineState> {
   Future<void> nextRound() async {
     final g = state.game;
     final room = state.room;
-    if (g == null || room == null || !state.isHost) return;
+    if (g == null || room == null || !state.isHost || g.gameFinished) return;
     final ng = RamiEngine.nextRound(g);
     _expectedVersion = 0;
     try {

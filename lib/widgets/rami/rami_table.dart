@@ -216,7 +216,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
           to: _meldKey,
           card: e.card,
           startFaceUp: mine,
-          endFaceUp: true,
+          endFaceUp: mine,
           fromWidth: mine ? 56 : 24,
           toWidth: 34,
         );
@@ -349,7 +349,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
             ? 'Distribution…'
             : myTurn
                 ? (s.phase == TurnPhase.draw
-                    ? 'À toi ! Pioche ou prends la défausse'
+                ? 'À toi ! Prends la défausse ou pioche (pénalité)'
                     : 'Pose des combinaisons, complète la table, puis défausse')
                 : 'Tour de ${s.current.name}…';
 
@@ -396,35 +396,48 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                         child: Column(
                           children: [
                             Expanded(
-                              child: MeldAreaWidget(
-                                melds: s.table,
-                                highlight: highlight,
-                                areaKey: _meldKey,
-                                onTapMeld: (i) {
-                                  if (selCards.length == 1) _layOff(selCards.first.id, i);
-                                },
-                                onDropCard: _layOff,
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: MeldAreaWidget(
+                                      melds: s.table,
+                                      cardOwners: s.cardOwners,
+                                      viewerId: me.id,
+                                      highlight: highlight,
+                                      areaKey: _meldKey,
+                                      onTapMeld: (i) {
+                                        if (selCards.length == 1) {
+                                          _layOff(selCards.first.id, i);
+                                        }
+                                      },
+                                      onDropCard: _layOff,
+                                    ),
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      DrawPileWidget(
+                                        count: pileCount,
+                                        enabled: canDraw,
+                                        pileKey: _drawKey,
+                                        onTap: () =>
+                                            _toast(widget.actions.drawPile()),
+                                      ),
+                                      const SizedBox(width: 32),
+                                      DiscardPileWidget(
+                                        cards: discardShown,
+                                        canTake: canDraw,
+                                        canDrop: canPlay,
+                                        pileKey: _discardKey,
+                                        onTap: () => _toast(
+                                            widget.actions.drawDiscard()),
+                                        onDrop: _discard,
+                                      ),
+                                    ],
+                                  ),
+                                  const Expanded(child: SizedBox.shrink()),
+                                ],
                               ),
-                            ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                DrawPileWidget(
-                                  count: pileCount,
-                                  enabled: canDraw,
-                                  pileKey: _drawKey,
-                                  onTap: () => _toast(widget.actions.drawPile()),
-                                ),
-                                const SizedBox(width: 32),
-                                DiscardPileWidget(
-                                  cards: discardShown,
-                                  canTake: canDraw,
-                                  canDrop: canPlay,
-                                  pileKey: _discardKey,
-                                  onTap: () => _toast(widget.actions.drawDiscard()),
-                                  onDrop: _discard,
-                                ),
-                              ],
                             ),
                           ],
                         ),

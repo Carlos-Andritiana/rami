@@ -29,16 +29,25 @@ class RamiEngine {
       }
     }
     final discard = <RamiCard>[deck.removeLast()];
-    return RamiGameState(
+    final state = RamiGameState(
       players: players,
       drawPile: deck,
       discardPile: discard,
       turn: startIndex % players.length,
       round: round,
     );
+    final jokerWinner = players.where(
+      (p) => p.hand.where((card) => card.isJoker).length >= 3,
+    );
+    if (jokerWinner.isNotEmpty) {
+      state.gameFinished = true;
+      RamiScoring.settle(state, jokerWinner.first.id);
+    }
+    return state;
   }
 
   static RamiGameState nextRound(RamiGameState old, {Random? random}) {
+    if (old.gameFinished) throw StateError('La partie est terminée.');
     final players = old.players
         .map((p) => RamiPlayer(
               id: p.id,
@@ -110,6 +119,9 @@ class RamiEngine {
     }
     p.hand.removeWhere((c) => used.contains(c.id));
     s.table.addAll(melds);
+    s.cardOwners.addEntries(
+      melds.expand((meld) => meld.cards).map((card) => MapEntry(card.id, p.id)),
+    );
     p.opened = true;
     s.version++;
     if (p.hand.isEmpty) RamiScoring.settle(s, p.id);
@@ -128,6 +140,7 @@ class RamiEngine {
     final m = RamiRules.tryLayOff(s.table[meldIndex], p.hand[idx]);
     if (m == null) return 'Cette carte ne va pas ici.';
     s.table[meldIndex] = m;
+    s.cardOwners[cardId] = p.id;
     p.hand.removeAt(idx);
     s.version++;
     if (p.hand.isEmpty) RamiScoring.settle(s, p.id);

@@ -121,43 +121,21 @@ class _PlayingCardWidgetState extends State<PlayingCardWidget>
       width: w,
       height: h,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(w * 0.12),
-        color: Colors.white,
+        borderRadius: BorderRadius.circular(w * 0.065),
         boxShadow: _shadow(),
       ),
-      padding: EdgeInsets.all(w * 0.06),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(w * 0.08),
-        child: CustomPaint(
-          painter: _BackPainter(),
-          child: const SizedBox.expand(),
+        borderRadius: BorderRadius.circular(w * 0.065),
+        child: Image.asset(
+          'asset/card/dos.png',
+          width: w,
+          height: h,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.high,
         ),
       ),
     );
   }
-}
-
-class _BackPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = RamiColors.cardBack);
-    final line = Paint()
-      ..color = const Color(0x33FFFFFF)
-      ..strokeWidth = 1;
-    const step = 9.0;
-    for (var d = -size.height; d < size.width; d += step) {
-      canvas.drawLine(Offset(d, 0), Offset(d + size.height, size.height), line);
-      canvas.drawLine(Offset(d + size.height, 0), Offset(d, size.height), line);
-    }
-    canvas.drawCircle(
-      size.center(Offset.zero),
-      size.width * 0.18,
-      Paint()..color = RamiColors.gold.withAlpha(200),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Apparition animée (glisse + zoom + fondu), avec délai optionnel.

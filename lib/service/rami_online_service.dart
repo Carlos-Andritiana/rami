@@ -86,7 +86,7 @@ class RamiOnlineService {
         .toList();
     final state = RamiEngine.newGame(players);
     await _rooms.doc(room.code).update({
-      'status': 'playing',
+      'status': state.finished ? 'finished' : 'playing',
       'players': seats.map((p) => p.toMap()).toList(),
       'state': state.encode(),
       'version': state.version,

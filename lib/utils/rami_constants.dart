@@ -1,6 +1,6 @@
 /// Constantes pures (aucune dépendance Flutter) : utilisables par le moteur.
 class RamiConstants {
-  static const int handSize = 14;
+  static const int handSize = 13;
   static const int openingPoints = 51;
   static const int jokerCount = 4;
   static const int notOpenedPenalty = 100;
