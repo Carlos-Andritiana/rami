@@ -1,0 +1,653 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../game/rami_game_controller.dart';
+import '../../game/rami_rules.dart';
+import '../../models/rami_card.dart';
+import '../../models/rami_game_state.dart';
+import '../../providers/rami_animation_provider.dart';
+import '../../service/rami_audio_service.dart';
+import '../../service/rami_haptics_service.dart';
+import '../../utils/rami_constants.dart';
+import '../../utils/rami_theme.dart';
+import 'discard_pile_widget.dart';
+import 'draw_pile_widget.dart';
+import 'flying_card_overlay.dart';
+import 'meld_area_widget.dart';
+import 'opponent_hand_widget.dart';
+import 'playing_card_widget.dart';
+import 'player_badge_widget.dart';
+import 'player_hand_widget.dart';
+import 'table_background.dart';
+
+/// Actions de jeu (branchées sur le mode IA ou le mode en ligne).
+/// Chaque action retourne null si OK, sinon un message d'erreur.
+class RamiActions {
+  final String? Function() drawPile;
+  final String? Function() drawDiscard;
+  final String? Function(List<List<int>> groups) playMelds;
+  final String? Function(int cardId, int meldIndex) layOff;
+  final String? Function(int cardId) discard;
+
+  const RamiActions({
+    required this.drawPile,
+    required this.drawDiscard,
+    required this.playMelds,
+    required this.layOff,
+    required this.discard,
+  });
+}
+
+/// Table de jeu commune aux modes IA et en ligne.
+class RamiTable extends ConsumerStatefulWidget {
+  final RamiGameState state;
+  final int myIndex;
+  final RamiActions actions;
+  final VoidCallback onBack;
+
+  const RamiTable({
+    super.key,
+    required this.state,
+    required this.myIndex,
+    required this.actions,
+    required this.onBack,
+  });
+
+  @override
+  ConsumerState<RamiTable> createState() => _RamiTableState();
+}
+
+class _RamiTableState extends ConsumerState<RamiTable> {
+  final _drawKey = GlobalKey();
+  final _discardKey = GlobalKey();
+  final _meldKey = GlobalKey();
+  final _handKey = GlobalKey();
+  final Map<int, GlobalKey> _seatKeys = {};
+
+  final Set<int> _sel = {};
+  final List<List<int>> _staged = [];
+  final List<int> _order = [];
+  int? _hiddenId;
+  bool _pendingDiscard = false;
+  bool _sortBySuit = true;
+  int _round = -1;
+
+  // Distribution animée : cartes déjà reçues par joueur
+  bool _dealing = true;
+  int _dealSession = 0;
+  final Map<int, int> _dealt = {};
+
+  GlobalKey _seatKey(int i) => _seatKeys.putIfAbsent(i, GlobalKey.new);
+
+  @override
+  void initState() {
+    super.initState();
+    _round = widget.state.round;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _deal());
+  }
+
+  @override
+  void didUpdateWidget(covariant RamiTable old) {
+    super.didUpdateWidget(old);
+    if (widget.state.round != _round) {
+      _round = widget.state.round;
+      _sel.clear();
+      _staged.clear();
+      _order.clear();
+      _hiddenId = null;
+      _pendingDiscard = false;
+      _dealing = true;
+      _dealt.clear();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _deal());
+    }
+  }
+
+  // ---------------- animations ----------------
+
+  /// Distribution façon Belote : les cartes partent de la pioche une à une,
+  /// par paquets de 3 par joueur, et apparaissent dans la main à l'arrivée.
+  Future<void> _deal() async {
+    if (!mounted) return;
+    final s = widget.state;
+    final n = s.players.length;
+    final session = ++_dealSession;
+    RamiAudioService.play(RamiSound.deal);
+
+    // Ordre de distribution : 3 cartes à chaque joueur, en boucle
+    final remaining = [for (final p in s.players) p.hand.length];
+    final order = <int>[];
+    while (remaining.any((r) => r > 0)) {
+      for (var k = 0; k < n; k++) {
+        final p = (widget.myIndex + k) % n;
+        final take = math.min(3, remaining[p]);
+        for (var i = 0; i < take; i++) {
+          order.add(p);
+        }
+        remaining[p] -= take;
+      }
+    }
+
+    final flights = <Future<void>>[];
+    for (var k = 0; k < order.length; k++) {
+      final p = order[k];
+      final mine = p == widget.myIndex;
+      flights.add(
+        dealFlight(
+          context: context,
+          from: _drawKey,
+          to: mine ? _handKey : _seatKey(p),
+          fromWidth: 46,
+          toWidth: mine ? 52 : 36,
+          delay: RamiConstants.dealStagger * k,
+        ).then((_) {
+          if (!mounted || session != _dealSession) return;
+          setState(() => _dealt[p] = (_dealt[p] ?? 0) + 1);
+        }),
+      );
+    }
+    await Future.wait(flights);
+    if (!mounted || session != _dealSession) return;
+    setState(() => _dealing = false);
+  }
+
+  void _onEvent(RamiAnimEvent e) {
+    if (!mounted || _dealing) return;
+    final mine = e.player == widget.myIndex;
+    final seat = mine ? _handKey : _seatKey(e.player);
+    switch (e.kind) {
+      case RamiAnimKind.drawPile:
+        if (mine && e.card != null) setState(() => _hiddenId = e.card!.id);
+        RamiAudioService.play(RamiSound.deal);
+        flyCard(
+          context: context,
+          from: _drawKey,
+          to: seat,
+          card: e.card,
+          startFaceUp: false,
+          endFaceUp: mine && e.card != null,
+          fromWidth: 56,
+          toWidth: mine ? 56 : 24,
+        ).then((_) {
+          if (mounted) setState(() => _hiddenId = null);
+        });
+        break;
+      case RamiAnimKind.drawDiscard:
+        if (mine && e.card != null) setState(() => _hiddenId = e.card!.id);
+        RamiAudioService.play(RamiSound.flip);
+        flyCard(
+          context: context,
+          from: _discardKey,
+          to: seat,
+          card: e.card,
+          startFaceUp: true,
+          endFaceUp: mine,
+          fromWidth: 56,
+          toWidth: mine ? 56 : 24,
+        ).then((_) {
+          if (mounted) setState(() => _hiddenId = null);
+        });
+        break;
+      case RamiAnimKind.discard:
+        setState(() => _pendingDiscard = true);
+        RamiAudioService.play(RamiSound.place);
+        RamiHapticsService.light();
+        flyCard(
+          context: context,
+          from: seat,
+          to: _discardKey,
+          card: e.card,
+          startFaceUp: mine,
+          endFaceUp: true,
+          fromWidth: mine ? 56 : 24,
+          toWidth: 56,
+        ).then((_) {
+          if (mounted) setState(() => _pendingDiscard = false);
+        });
+        break;
+      case RamiAnimKind.meld:
+      case RamiAnimKind.layOff:
+        RamiAudioService.play(RamiSound.place);
+        RamiHapticsService.medium();
+        flyCard(
+          context: context,
+          from: seat,
+          to: _meldKey,
+          card: e.card,
+          startFaceUp: mine,
+          endFaceUp: true,
+          fromWidth: mine ? 56 : 24,
+          toWidth: 34,
+        );
+        break;
+    }
+  }
+
+  // ---------------- interactions ----------------
+
+  void _toast(String? err) {
+    if (err == null || !mounted) return;
+    final m = ScaffoldMessenger.of(context);
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      content: Text(err),
+      duration: const Duration(seconds: 2),
+      behavior: SnackBarBehavior.floating,
+    ));
+  }
+
+  void _tapCard(int id) {
+    RamiHapticsService.select();
+    setState(() {
+      if (!_sel.add(id)) _sel.remove(id);
+    });
+  }
+
+  void _discard(int id) {
+    final err = widget.actions.discard(id);
+    if (err == null) setState(() => _sel.remove(id));
+    _toast(err);
+  }
+
+  void _layOff(int cardId, int meldIdx) {
+    final err = widget.actions.layOff(cardId, meldIdx);
+    if (err == null) setState(() => _sel.remove(cardId));
+    _toast(err);
+  }
+
+  void _sort() {
+    setState(() {
+      final me = widget.state.players[widget.myIndex];
+      final byId = {for (final c in me.hand) c.id: c};
+      int key(RamiCard c) => c.isJoker
+          ? 1000
+          : (_sortBySuit ? c.suit!.index * 20 + c.rank : c.rank * 10 + c.suit!.index);
+      _order
+        ..clear()
+        ..addAll((me.hand.toList()..sort((a, b) => key(a).compareTo(key(b)))).map((c) => c.id));
+      _order.removeWhere((id) => !byId.containsKey(id));
+      _sortBySuit = !_sortBySuit;
+    });
+  }
+
+  List<RamiCard> _cardsOf(List<int> ids, Map<int, RamiCard> byId) =>
+      [for (final id in ids) if (byId[id] != null) byId[id]!];
+
+  // ---------------- build ----------------
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<RamiAnimEvent?>(ramiEventProvider, (prev, e) {
+      if (e != null) _onEvent(e);
+    });
+
+    final s = widget.state;
+    if (widget.myIndex < 0 || widget.myIndex >= s.players.length) {
+      return const Scaffold(body: Center(child: Text('Spectateur')));
+    }
+    final me = s.players[widget.myIndex];
+    final byId = {for (final c in me.hand) c.id: c};
+
+    // maintient l'ordre d'affichage et nettoie les sélections obsolètes
+    _order.removeWhere((id) => !byId.containsKey(id));
+    for (final c in me.hand) {
+      if (!_order.contains(c.id)) _order.add(c.id);
+    }
+    _sel.removeWhere((id) => !byId.containsKey(id));
+    _staged.removeWhere((g) => g.any((id) => !byId.containsKey(id)));
+    final stagedIds = {for (final g in _staged) ...g};
+    _sel.removeAll(stagedIds);
+
+    final hand = [for (final id in _order) byId[id]!];
+    // Pendant la distribution, seules les cartes déjà reçues sont visibles
+    final shownHand =
+        _dealing ? hand.take(_dealt[widget.myIndex] ?? 0).toList() : hand;
+    final myTurn = !s.finished && s.turn == widget.myIndex && !_dealing;
+    final canDraw = myTurn && s.phase == TurnPhase.draw;
+    final canPlay = myTurn && s.phase == TurnPhase.play;
+
+    final selCards = hand.where((c) => _sel.contains(c.id)).toList();
+    final selMeld = selCards.length >= 3 ? RamiRules.arrange(selCards) : null;
+    var stagedPts = 0;
+    for (final g in _staged) {
+      stagedPts += RamiRules.arrange(_cardsOf(g, byId))?.points ?? 0;
+    }
+    final totalPts = stagedPts + (selMeld?.points ?? 0);
+
+    final highlight = <int>{};
+    if (canPlay && me.opened && selCards.length == 1) {
+      for (var i = 0; i < s.table.length; i++) {
+        if (RamiRules.tryLayOff(s.table[i], selCards.first) != null) highlight.add(i);
+      }
+    }
+
+    final others = [
+      for (var k = 1; k < s.players.length; k++) (widget.myIndex + k) % s.players.length
+    ];
+    final seats = _seatsFor(others.length);
+    final seatOf = <OpponentSeat, int>{
+      for (var k = 0; k < others.length; k++) seats[k]: others[k],
+    };
+
+    // Pendant la distribution : pioche = cartes restantes + cartes pas encore reçues
+    var undealt = 0;
+    if (_dealing) {
+      for (var i = 0; i < s.players.length; i++) {
+        undealt += s.players[i].hand.length - (_dealt[i] ?? 0);
+      }
+    }
+    final pileCount = s.drawPile.length + undealt;
+
+    final discardShown = (_pendingDiscard && s.discardPile.isNotEmpty)
+        ? s.discardPile.sublist(0, s.discardPile.length - 1)
+        : s.discardPile;
+
+    final String hint = s.finished
+        ? 'Manche terminée'
+        : _dealing
+            ? 'Distribution…'
+            : myTurn
+                ? (s.phase == TurnPhase.draw
+                    ? 'À toi ! Pioche ou prends la défausse'
+                    : 'Pose des combinaisons, complète la table, puis défausse')
+                : 'Tour de ${s.current.name}…';
+
+    Widget? opponent(OpponentSeat seat) {
+      final i = seatOf[seat];
+      if (i == null) return null;
+      return OpponentHandWidget(
+        player: s.players[i],
+        cardCount: _dealing ? (_dealt[i] ?? 0) : s.players[i].hand.length,
+        isTurn: !s.finished && !_dealing && s.turn == i,
+        seat: seat,
+        seatKey: _seatKey(i),
+      );
+    }
+
+    final north = opponent(OpponentSeat.north);
+    final west = opponent(OpponentSeat.west);
+    final east = opponent(OpponentSeat.east);
+
+    return Scaffold(
+      body: TableBackground(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              children: [
+                _topBar(s),
+
+                // Nord
+                if (north != null) ...[
+                  const SizedBox(height: 4),
+                  north,
+                ],
+                const SizedBox(height: 8),
+
+                // Centre : Ouest | combinaisons + piles | Est
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (west != null)
+                        SizedBox(width: OpponentHandWidget.sideWidth, child: west),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: MeldAreaWidget(
+                                melds: s.table,
+                                highlight: highlight,
+                                areaKey: _meldKey,
+                                onTapMeld: (i) {
+                                  if (selCards.length == 1) _layOff(selCards.first.id, i);
+                                },
+                                onDropCard: _layOff,
+                              ),
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                DrawPileWidget(
+                                  count: pileCount,
+                                  enabled: canDraw,
+                                  pileKey: _drawKey,
+                                  onTap: () => _toast(widget.actions.drawPile()),
+                                ),
+                                const SizedBox(width: 32),
+                                DiscardPileWidget(
+                                  cards: discardShown,
+                                  canTake: canDraw,
+                                  canDrop: canPlay,
+                                  pileKey: _discardKey,
+                                  onTap: () => _toast(widget.actions.drawDiscard()),
+                                  onDrop: _discard,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (east != null)
+                        SizedBox(width: OpponentHandWidget.sideWidth, child: east),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 6),
+                if (_staged.isNotEmpty) _stagingBar(byId),
+                Text(
+                  hint,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: myTurn ? FontWeight.w700 : FontWeight.w400,
+                    color: myTurn ? RamiColors.gold : Colors.white70,
+                  ),
+                ),
+
+                // Sud (toi) : éventail arrondi + pastille sur le bas des cartes
+                PlayerHandWidget(
+                  cards: shownHand,
+                  selected: _sel,
+                  hidden: {if (_hiddenId != null) _hiddenId!, ...stagedIds},
+                  canDrag: canPlay,
+                  onTap: _tapCard,
+                  handKey: _handKey,
+                  badge: PlayerBadge(
+                    name: me.name,
+                    isTurn: myTurn,
+                    opened: me.opened,
+                  ),
+                ),
+
+                _actionRow(
+                  canPlay: canPlay,
+                  selMeldOk: selMeld != null,
+                  selCount: selCards.length,
+                  selIds: selCards.map((c) => c.id).toList(),
+                  totalPts: totalPts,
+                  opened: me.opened,
+                  hasAnything: _staged.isNotEmpty || selMeld != null,
+                ),
+                const SizedBox(height: 6),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Places des adversaires autour de la table, dans l'ordre de jeu
+  /// (le joueur suivant est à ta gauche) :
+  /// 1 adversaire → Nord · 2 → Ouest, Est · 3 → Ouest, Nord, Est.
+  List<OpponentSeat> _seatsFor(int count) {
+    switch (count) {
+      case 1:
+        return const [OpponentSeat.north];
+      case 2:
+        return const [OpponentSeat.west, OpponentSeat.east];
+      case 3:
+        return const [OpponentSeat.west, OpponentSeat.north, OpponentSeat.east];
+      default:
+        return const [];
+    }
+  }
+
+  Widget _topBar(RamiGameState s) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+            onPressed: _confirmQuit,
+          ),
+          Text('Manche ${s.round}',
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.black.withAlpha(70),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              'Ouverture : ${RamiConstants.openingPoints} pts',
+              style: const TextStyle(fontSize: 12, color: Colors.white70),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmQuit() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Quitter la partie ?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Rester')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Quitter')),
+        ],
+      ),
+    );
+    if (ok == true) widget.onBack();
+  }
+
+  Widget _stagingBar(Map<int, RamiCard> byId) {
+    return SizedBox(
+      height: 42,
+      child: Row(
+        children: [
+          const SizedBox(width: 10),
+          Expanded(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final g in _staged)
+                  Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withAlpha(60),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: RamiColors.gold.withAlpha(150)),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final c in _cardsOf(g, byId))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 2),
+                            child: PlayingCardWidget(card: c, width: 22),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => setState(_staged.clear),
+            child: const Text('Annuler'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionRow({
+    required bool canPlay,
+    required bool selMeldOk,
+    required int selCount,
+    required List<int> selIds,
+    required int totalPts,
+    required bool opened,
+    required bool hasAnything,
+  }) {
+    Widget btn(String label, IconData icon, VoidCallback? onTap, {bool primary = false}) {
+      final style = ButtonStyle(
+        padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 4, vertical: 10)),
+        visualDensity: VisualDensity.compact,
+      );
+      final child = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+          ),
+        ],
+      );
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: primary
+              ? FilledButton(style: style, onPressed: onTap, child: child)
+              : FilledButton.tonal(style: style, onPressed: onTap, child: child),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Row(
+        children: [
+          btn('Trier', Icons.sort, _sort),
+          btn('Combiner', Icons.layers, canPlay && selMeldOk
+              ? () => setState(() {
+                    _staged.add(List<int>.of(selIds));
+                    _sel.clear();
+                  })
+              : null),
+          btn(
+            opened ? 'Poser $totalPts' : 'Poser $totalPts/${RamiConstants.openingPoints}',
+            Icons.check,
+            canPlay && hasAnything
+                ? () {
+                    final groups = <List<int>>[
+                      ..._staged.map((g) => List<int>.of(g)),
+                      if (selMeldOk) List<int>.of(selIds),
+                    ];
+                    final err = widget.actions.playMelds(groups);
+                    if (err == null) {
+                      setState(() {
+                        _staged.clear();
+                        _sel.clear();
+                      });
+                    }
+                    _toast(err);
+                  }
+                : null,
+            primary: true,
+          ),
+          btn('Défausser', Icons.south, canPlay && selCount == 1 ? () => _discard(selIds.first) : null),
+        ],
+      ),
+    );
+  }
+}

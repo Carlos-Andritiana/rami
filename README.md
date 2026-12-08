@@ -1,0 +1,76 @@
+# Rami (Flutter)
+
+Jeu de Rami — **contre l'IA** (3 niveaux) et **en ligne** (Firestore). Même arborescence que `miloka` :
+`lib/{game,models,providers,screens,service,utils,widgets}` + `main.dart`.
+
+## Lancer
+
+```bash
+cd rami
+flutter create . --project-name rami --org com.miloka   # génère android/ ios/ etc. (ne touche pas à lib/)
+flutter pub get
+flutter run
+```
+
+Si `flutter create` ajoute `test/widget_test.dart`, supprime-le (il référence l'app par défaut).
+Prérequis : Flutter >= 3.22.
+
+Le **mode IA fonctionne sans aucune configuration**. Sans Firebase, le bouton « en ligne » affiche un message.
+
+## Activer le mode en ligne
+
+1. Crée un projet Firebase, active **Authentication → Anonyme** et **Firestore**.
+2. `dart pub global activate flutterfire_cli` puis `flutterfire configure` (ajoute google-services.json / GoogleService-Info.plist).
+3. Android : si erreur de minSdk, mets `minSdk = 23` dans `android/app/build.gradle`.
+4. Règles Firestore minimales (MVP) :
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /rami_rooms/{room} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
+```
+
+## Règles implémentées
+
+- 2 jeux de 52 + 4 jokers (108 cartes), 14 cartes chacun, 1 carte en défausse.
+- Tour : piocher (pioche ou défausse) → poser / compléter → défausser.
+- **Ouverture : 51 points** posés en une fois (As = 11, figures = 10, joker = valeur de la carte remplacée).
+- Brelan/carré (couleurs différentes, 1 joker max), suite (même couleur, As bas ou haut, 2 jokers max).
+- Après ouverture : compléter n'importe quelle combinaison de la table.
+- Fin de manche : un joueur n'a plus de carte. Les autres prennent la valeur de leur main (joker = 25), **100 s'ils n'ont jamais ouvert**. Le total le plus bas gagne.
+
+Les constantes sont dans `lib/utils/rami_constants.dart`, les règles dans `lib/game/rami_rules.dart` : facile à adapter à ta variante (marocain, tunisien...).
+
+## Jouer
+
+- Touche une carte pour la sélectionner, ou glisse-la.
+- **Combiner** : met la sélection de côté (pour poser plusieurs combinaisons d'un coup, utile pour les 51 points). **Poser** : valide.
+- **Défausser** : bouton, ou glisse la carte sur la défausse. Glisser une carte sur une combinaison de la table la complète.
+
+## Limites connues du MVP
+
+- **Triche possible en ligne** : l'état complet (mains comprises) est dans un seul document Firestore, et les clients valident eux-mêmes. Pour la production : mains dans `rooms/{id}/hands/{uid}`, pioche côté serveur, validation avec Cloud Functions.
+- Pas de remplacement d'un joueur déconnecté, ni de chronomètre de tour.
+- Pas de remplacement de joker déjà posé sur la table.
+- Sons : sons système uniquement (`RamiAudioService`) ; ajoute `audioplayers` + des mp3 pour de vrais sons.
+- Portrait uniquement.
+- Les bots en ligne sont joués par l'hôte.
+
+## Structure
+
+```
+lib/
+├── game/        rami_rules, rami_engine, rami_deck, rami_scoring, meld_finder, ai/, rami_game_controller
+├── models/      rami_card, rami_meld, rami_player, rami_game_state, rami_room
+├── providers/   rami_game_provider (IA), rami_online_provider, rami_animation_provider, rami_settings_provider
+├── screens/     home, ai_setup, rami_screen, lobby, online_screen, result
+├── service/     online (Firestore), matchmaking, audio, haptics
+├── utils/       constants, theme, curves, layout
+└── widgets/rami playing_card (flip 3D), player_hand (éventail + drag), flying_card_overlay,
+                 piles, meld_area, opponent, turn_indicator, confetti, table...
+```
