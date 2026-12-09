@@ -9,6 +9,7 @@ class DrawPileWidget extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
   final GlobalKey pileKey;
+  final double cardWidth;
 
   const DrawPileWidget({
     super.key,
@@ -16,11 +17,12 @@ class DrawPileWidget extends StatelessWidget {
     required this.enabled,
     required this.onTap,
     required this.pileKey,
+    this.cardWidth = RamiConstants.cardW * 0.9,
   });
 
   @override
   Widget build(BuildContext context) {
-    const w = RamiConstants.cardW * 0.9;
+    final w = cardWidth;
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -39,15 +41,27 @@ class DrawPileWidget extends StatelessWidget {
                     Positioned(
                       left: i * 2.0,
                       top: (2 - i) * 1.5,
-                      child: const PlayingCardWidget(card: null, faceUp: false, width: w),
+                      child: PlayingCardWidget(
+                        card: null,
+                        faceUp: false,
+                        width: w,
+                      ),
                     ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 4),
-          Text('Pioche · $count',
-              style: const TextStyle(fontSize: 11, color: Colors.white70)),
+          SizedBox(
+            width: w + 6,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Pioche · $count',
+                style: const TextStyle(fontSize: 11, color: Colors.white70),
+              ),
+            ),
+          ),
         ],
       ),
     );

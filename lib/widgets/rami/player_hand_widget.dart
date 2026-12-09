@@ -17,8 +17,9 @@ class PlayerHandWidget extends StatelessWidget {
   final bool canDrag;
   final void Function(int id) onTap;
   final GlobalKey handKey;
+  final bool compact;
 
-  /// Pastille du joueur (le « S » de la Belote), posée sur le bas de l'éventail.
+  /// Avatar et statistiques du joueur, placés sous son éventail.
   final Widget? badge;
 
   const PlayerHandWidget({
@@ -29,12 +30,12 @@ class PlayerHandWidget extends StatelessWidget {
     required this.canDrag,
     required this.onTap,
     required this.handKey,
+    this.compact = false,
     this.badge,
   });
 
   static const double _radius = 250;
-  static const double _lift = 20; // les cartes non sélectionnées descendent de 20 px
-  static const double _badgeSize = 56;
+  static const double _badgeRowHeight = 48;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +43,11 @@ class PlayerHandWidget extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final available = box.maxWidth;
-        final double cw = (available / 6.6).clamp(46.0, 64.0).toDouble();
+        final minCardWidth = compact ? 38.0 : 46.0;
+        final maxCardWidth = compact ? 54.0 : 64.0;
+        final lift = compact ? 12.0 : 20.0;
+        final double cw =
+            (available / 6.6).clamp(minCardWidth, maxCardWidth).toDouble();
         final ch = cw * RamiConstants.cardH / RamiConstants.cardW;
 
         // Écart entre deux cartes : on resserre l'éventail quand la main grossit
@@ -53,22 +58,40 @@ class PlayerHandWidget extends StatelessWidget {
         final center = (n - 1) / 2;
         final maxAngle = (n > 1 ? center : 0.0) * stepAngle;
         final drop = _radius * (1 - math.cos(maxAngle));
-        final height = ch + 6 + drop + _lift + 4;
+        final handHeight = ch + 6 + drop + lift + 4;
+        final badgeHeight = compact ? 42.0 : _badgeRowHeight;
+        final height = handHeight + (badge == null ? 0 : badgeHeight);
 
         return SizedBox(
-          key: handKey,
           height: height,
           width: available,
-          child: Stack(
-            clipBehavior: Clip.none,
+          child: Column(
             children: [
-              for (var i = 0; i < n; i++)
-                _slot(cards[i], (i - center) * stepAngle, cw, available),
+              SizedBox(
+                key: handKey,
+                height: handHeight,
+                width: available,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var i = 0; i < n; i++)
+                      _slot(
+                        cards[i],
+                        (i - center) * stepAngle,
+                        cw,
+                        available,
+                        lift,
+                      ),
+                  ],
+                ),
+              ),
               if (badge != null)
-                Positioned(
-                  left: available / 2 - _badgeSize / 2,
-                  top: _lift + 6 + ch - 26, // chevauche le bas de la carte du centre
-                  child: IgnorePointer(child: badge!),
+                SizedBox(
+                  height: badgeHeight,
+                  width: available,
+                  child: Center(
+                    child: IgnorePointer(child: badge!),
+                  ),
                 ),
             ],
           ),
@@ -77,7 +100,13 @@ class PlayerHandWidget extends StatelessWidget {
     );
   }
 
-  Widget _slot(RamiCard c, double angle, double cw, double available) {
+  Widget _slot(
+    RamiCard c,
+    double angle,
+    double cw,
+    double available,
+    double lift,
+  ) {
     final sel = selected.contains(c.id);
     final card = PlayingCardWidget(card: c, width: cw, selected: sel);
     Widget body = GestureDetector(
@@ -104,7 +133,7 @@ class PlayerHandWidget extends StatelessWidget {
       duration: const Duration(milliseconds: 260),
       curve: RamiCurves.lift,
       left: available / 2 - cw / 2 + _radius * math.sin(angle),
-      top: 6 + _radius * (1 - math.cos(angle)) + (sel ? 0.0 : _lift),
+      top: 6 + _radius * (1 - math.cos(angle)) + (sel ? 0.0 : lift),
       child: AnimatedRotation(
         turns: angle / (2 * math.pi),
         duration: const Duration(milliseconds: 260),

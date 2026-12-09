@@ -14,6 +14,7 @@ class DiscardPileWidget extends StatelessWidget {
   final VoidCallback onTap;
   final void Function(int cardId) onDrop;
   final GlobalKey pileKey;
+  final double cardWidth;
 
   const DiscardPileWidget({
     super.key,
@@ -23,11 +24,12 @@ class DiscardPileWidget extends StatelessWidget {
     required this.onTap,
     required this.onDrop,
     required this.pileKey,
+    this.cardWidth = RamiConstants.cardW * 0.9,
   });
 
   @override
   Widget build(BuildContext context) {
-    const w = RamiConstants.cardW * 0.9;
+    final w = cardWidth;
     final visible = cards.length > 3 ? cards.sublist(cards.length - 3) : cards;
     return DragTarget<int>(
       onWillAcceptWithDetails: (_) => canDrop,
@@ -67,8 +69,16 @@ class DiscardPileWidget extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text('Défausse',
-                  style: TextStyle(fontSize: 11, color: Colors.white70)),
+              SizedBox(
+                width: w + 10,
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Défausse',
+                    style: TextStyle(fontSize: 11, color: Colors.white70),
+                  ),
+                ),
+              ),
             ],
           ),
         );

@@ -127,7 +127,7 @@ class _PlayingCardWidgetState extends State<PlayingCardWidget>
       child: ClipRRect(
         borderRadius: BorderRadius.circular(w * 0.065),
         child: Image.asset(
-          'asset/card/dos.png',
+          ramiCardBackAsset,
           width: w,
           height: h,
           fit: BoxFit.fill,

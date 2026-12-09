@@ -353,139 +353,175 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                     : 'Pose des combinaisons, complète la table, puis défausse')
                 : 'Tour de ${s.current.name}…';
 
-    Widget? opponent(OpponentSeat seat) {
-      final i = seatOf[seat];
-      if (i == null) return null;
-      return OpponentHandWidget(
-        player: s.players[i],
-        cardCount: _dealing ? (_dealt[i] ?? 0) : s.players[i].hand.length,
-        isTurn: !s.finished && !_dealing && s.turn == i,
-        seat: seat,
-        seatKey: _seatKey(i),
-      );
-    }
-
-    final north = opponent(OpponentSeat.north);
-    final west = opponent(OpponentSeat.west);
-    final east = opponent(OpponentSeat.east);
-
     return Scaffold(
       body: TableBackground(
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Column(
-              children: [
-                _topBar(s),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final screenWidth = constraints.maxWidth;
+              final isCompact =
+                  constraints.maxHeight < 640 || screenWidth < 360;
+              final horizontalInset = screenWidth < 340 ? 4.0 : 8.0;
+              final contentWidth = screenWidth - horizontalInset * 2;
+              final opponentCardWidth =
+                  (screenWidth * 0.12).clamp(36.0, 44.0).toDouble();
+              final sideWidth =
+                  OpponentHandWidget.sideWidthFor(opponentCardWidth);
+              final sideCount = [
+                OpponentSeat.west,
+                OpponentSeat.east,
+              ].where(seatOf.containsKey).length;
+              final centerWidth =
+                  math.max(0.0, contentWidth - sideWidth * sideCount);
+              final pileGap =
+                  (centerWidth * 0.18).clamp(8.0, 32.0).toDouble();
+              final pileCardWidth = ((centerWidth - pileGap - 16) / 2)
+                  .clamp(24.0, 56.0)
+                  .toDouble();
 
-                // Nord
-                if (north != null) ...[
-                  const SizedBox(height: 4),
-                  north,
-                ],
-                const SizedBox(height: 8),
+              Widget? opponent(OpponentSeat seat) {
+                final i = seatOf[seat];
+                if (i == null) return null;
+                return OpponentHandWidget(
+                  player: s.players[i],
+                  cardCount:
+                      _dealing ? (_dealt[i] ?? 0) : s.players[i].hand.length,
+                  isTurn: !s.finished && !_dealing && s.turn == i,
+                  seat: seat,
+                  seatKey: _seatKey(i),
+                  cardWidth: opponentCardWidth,
+                );
+              }
 
-                // Centre : Ouest | combinaisons + piles | Est
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (west != null)
-                        SizedBox(width: OpponentHandWidget.sideWidth, child: west),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  Expanded(
-                                    child: MeldAreaWidget(
-                                      melds: s.table,
-                                      cardOwners: s.cardOwners,
-                                      viewerId: me.id,
-                                      highlight: highlight,
-                                      areaKey: _meldKey,
-                                      onTapMeld: (i) {
-                                        if (selCards.length == 1) {
-                                          _layOff(selCards.first.id, i);
-                                        }
-                                      },
-                                      onDropCard: _layOff,
-                                    ),
-                                  ),
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
+              final north = opponent(OpponentSeat.north);
+              final west = opponent(OpponentSeat.west);
+              final east = opponent(OpponentSeat.east);
+
+              return Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalInset),
+                child: Column(
+                  children: [
+                    _topBar(s, compact: isCompact),
+
+                    if (north != null) ...[
+                      SizedBox(height: isCompact ? 2 : 4),
+                      north,
+                    ],
+                    SizedBox(height: isCompact ? 4 : 8),
+
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (west != null)
+                            SizedBox(width: sideWidth, child: west),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: Column(
                                     children: [
-                                      DrawPileWidget(
-                                        count: pileCount,
-                                        enabled: canDraw,
-                                        pileKey: _drawKey,
-                                        onTap: () =>
-                                            _toast(widget.actions.drawPile()),
+                                      Expanded(
+                                        child: MeldAreaWidget(
+                                          melds: s.table,
+                                          cardOwners: s.cardOwners,
+                                          viewerId: me.id,
+                                          highlight: highlight,
+                                          areaKey: _meldKey,
+                                          onTapMeld: (i) {
+                                            if (selCards.length == 1) {
+                                              _layOff(selCards.first.id, i);
+                                            }
+                                          },
+                                          onDropCard: _layOff,
+                                        ),
                                       ),
-                                      const SizedBox(width: 32),
-                                      DiscardPileWidget(
-                                        cards: discardShown,
-                                        canTake: canDraw,
-                                        canDrop: canPlay,
-                                        pileKey: _discardKey,
-                                        onTap: () => _toast(
-                                            widget.actions.drawDiscard()),
-                                        onDrop: _discard,
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          DrawPileWidget(
+                                            count: pileCount,
+                                            enabled: canDraw,
+                                            pileKey: _drawKey,
+                                            cardWidth: pileCardWidth,
+                                            onTap: () => _toast(
+                                              widget.actions.drawPile(),
+                                            ),
+                                          ),
+                                          SizedBox(width: pileGap),
+                                          DiscardPileWidget(
+                                            cards: discardShown,
+                                            canTake: canDraw,
+                                            canDrop: canPlay,
+                                            pileKey: _discardKey,
+                                            cardWidth: pileCardWidth,
+                                            onTap: () => _toast(
+                                              widget.actions.drawDiscard(),
+                                            ),
+                                            onDrop: _discard,
+                                          ),
+                                        ],
                                       ),
+                                      const Expanded(child: SizedBox.shrink()),
                                     ],
                                   ),
-                                  const Expanded(child: SizedBox.shrink()),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                          if (east != null)
+                            SizedBox(width: sideWidth, child: east),
+                        ],
                       ),
-                      if (east != null)
-                        SizedBox(width: OpponentHandWidget.sideWidth, child: east),
-                    ],
-                  ),
-                ),
+                    ),
 
-                const SizedBox(height: 6),
-                if (_staged.isNotEmpty) _stagingBar(byId),
-                Text(
-                  hint,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: myTurn ? FontWeight.w700 : FontWeight.w400,
-                    color: myTurn ? RamiColors.gold : Colors.white70,
-                  ),
-                ),
+                    SizedBox(height: isCompact ? 2 : 6),
+                    if (_staged.isNotEmpty)
+                      _stagingBar(byId, compact: isCompact),
+                    Text(
+                      hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: isCompact ? 11 : 12.5,
+                        fontWeight: myTurn ? FontWeight.w700 : FontWeight.w400,
+                        color: myTurn ? RamiColors.gold : Colors.white70,
+                      ),
+                    ),
 
-                // Sud (toi) : éventail arrondi + pastille sur le bas des cartes
-                PlayerHandWidget(
-                  cards: shownHand,
-                  selected: _sel,
-                  hidden: {if (_hiddenId != null) _hiddenId!, ...stagedIds},
-                  canDrag: canPlay,
-                  onTap: _tapCard,
-                  handKey: _handKey,
-                  badge: PlayerBadge(
-                    name: me.name,
-                    isTurn: myTurn,
-                    opened: me.opened,
-                  ),
-                ),
+                    PlayerHandWidget(
+                      cards: shownHand,
+                      selected: _sel,
+                      hidden: {if (_hiddenId != null) _hiddenId!, ...stagedIds},
+                      canDrag: canPlay,
+                      onTap: _tapCard,
+                      handKey: _handKey,
+                      compact: isCompact,
+                      badge: PlayerBadge(
+                        name: me.name,
+                        isTurn: myTurn,
+                        opened: me.opened,
+                        cardCount: shownHand.length,
+                        score: me.score,
+                        size: isCompact ? 38 : 44,
+                      ),
+                    ),
 
-                _actionRow(
-                  canPlay: canPlay,
-                  selMeldOk: selMeld != null,
-                  selCount: selCards.length,
-                  selIds: selCards.map((c) => c.id).toList(),
-                  totalPts: totalPts,
-                  opened: me.opened,
-                  hasAnything: _staged.isNotEmpty || selMeld != null,
+                    _actionRow(
+                      canPlay: canPlay,
+                      selMeldOk: selMeld != null,
+                      selCount: selCards.length,
+                      selIds: selCards.map((c) => c.id).toList(),
+                      totalPts: totalPts,
+                      opened: me.opened,
+                      hasAnything: _staged.isNotEmpty || selMeld != null,
+                      compact: isCompact,
+                    ),
+                    SizedBox(height: isCompact ? 2 : 6),
+                  ],
                 ),
-                const SizedBox(height: 6),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -508,30 +544,46 @@ class _RamiTableState extends ConsumerState<RamiTable> {
     }
   }
 
-  Widget _topBar(RamiGameState s) {
+  Widget _topBar(RamiGameState s, {required bool compact}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
           IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
             icon: const Icon(Icons.arrow_back_ios_new, size: 18),
             onPressed: _confirmQuit,
           ),
           Text('Manche ${s.round}',
               style: const TextStyle(fontWeight: FontWeight.w700)),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.black.withAlpha(70),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              'Ouverture : ${RamiConstants.openingPoints} pts',
-              style: const TextStyle(fontSize: 12, color: Colors.white70),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 7 : 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withAlpha(70),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'Ouverture : ${RamiConstants.openingPoints} pts',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: compact ? 10 : 12,
+                    color: Colors.white70,
+                  ),
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 8),
         ],
       ),
     );
@@ -551,9 +603,9 @@ class _RamiTableState extends ConsumerState<RamiTable> {
     if (ok == true) widget.onBack();
   }
 
-  Widget _stagingBar(Map<int, RamiCard> byId) {
+  Widget _stagingBar(Map<int, RamiCard> byId, {required bool compact}) {
     return SizedBox(
-      height: 42,
+      height: compact ? 36 : 42,
       child: Row(
         children: [
           const SizedBox(width: 10),
@@ -575,7 +627,10 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                         for (final c in _cardsOf(g, byId))
                           Padding(
                             padding: const EdgeInsets.only(right: 2),
-                            child: PlayingCardWidget(card: c, width: 22),
+                            child: PlayingCardWidget(
+                              card: c,
+                              width: compact ? 18 : 22,
+                            ),
                           ),
                       ],
                     ),
@@ -585,6 +640,10 @@ class _RamiTableState extends ConsumerState<RamiTable> {
           ),
           TextButton(
             onPressed: () => setState(_staged.clear),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8),
+            ),
             child: const Text('Annuler'),
           ),
         ],
@@ -600,19 +659,30 @@ class _RamiTableState extends ConsumerState<RamiTable> {
     required int totalPts,
     required bool opened,
     required bool hasAnything,
+    required bool compact,
   }) {
     Widget btn(String label, IconData icon, VoidCallback? onTap, {bool primary = false}) {
       final style = ButtonStyle(
-        padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 4, vertical: 10)),
+        padding: WidgetStateProperty.all(
+          EdgeInsets.symmetric(
+            horizontal: compact ? 2 : 4,
+            vertical: compact ? 6 : 10,
+          ),
+        ),
         visualDensity: VisualDensity.compact,
       );
       final child = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16),
-          const SizedBox(width: 3),
+          Icon(icon, size: compact ? 14 : 16),
+          SizedBox(width: compact ? 2 : 3),
           Flexible(
-            child: Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: compact ? 10 : 12),
+            ),
           ),
         ],
       );

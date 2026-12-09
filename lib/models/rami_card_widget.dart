@@ -1,12 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../models/rami_card.dart';
 
 const double kCardRatio = 757 / 1060;
-
-const Color _jokerColor = Color(0xFF6A1B9A);
+const String ramiJokerAsset = 'asset/joker.jpg';
+const String ramiCardBackAsset = 'asset/Dos.jpg';
 
 class RamiCardWidget extends StatelessWidget {
   final RamiCard card;
@@ -49,9 +47,9 @@ class RamiCardWidget extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: faceDown
-            ? _asset('asset/card/dos.png', w, h)
+            ? _asset(ramiCardBackAsset, w, h)
             : card.isJoker
-                ? _joker(w, h)
+                ? _asset(ramiJokerAsset, w, h)
                 : _asset(_faceAsset, w, h),
       ),
     );
@@ -74,59 +72,4 @@ class RamiCardWidget extends StatelessWidget {
         fit: BoxFit.fill,
         filterQuality: FilterQuality.high,
       );
-
-  Widget _joker(double w, double h) {
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(w * 0.065),
-            ),
-          ),
-        ),
-        Positioned(
-          left: w * 0.06,
-          top: h * 0.03,
-          child: Text(
-            '★',
-            style: TextStyle(color: _jokerColor, fontSize: w * 0.2),
-          ),
-        ),
-        Positioned(
-          right: w * 0.06,
-          bottom: h * 0.03,
-          child: Transform.rotate(
-            angle: math.pi,
-            child: Text(
-              '★',
-              style: TextStyle(color: _jokerColor, fontSize: w * 0.2),
-            ),
-          ),
-        ),
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '★',
-                style: TextStyle(color: _jokerColor, fontSize: w * 0.6),
-              ),
-              Text(
-                'JOKER',
-                style: TextStyle(
-                  fontFamily: 'serif',
-                  color: _jokerColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: w * 0.15,
-                  letterSpacing: w * 0.02,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }

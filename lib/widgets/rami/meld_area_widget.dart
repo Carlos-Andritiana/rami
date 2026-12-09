@@ -32,12 +32,7 @@ class MeldAreaWidget extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(8),
       child: melds.isEmpty
-          ? const Center(
-              child: Text(
-                'Aucune combinaison posée',
-                style: TextStyle(color: Colors.white38),
-              ),
-            )
+          ? const SizedBox.shrink()
           : SingleChildScrollView(
               child: Wrap(
                 spacing: 10,

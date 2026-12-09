@@ -29,4 +29,26 @@ void main() {
       }
     },
   );
+
+  testWidgets('renders the Joker and card-back assets', (tester) async {
+    for (final faceDown in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 64,
+              height: 64 / kCardRatio,
+              child: RamiCardWidget(
+                card: const RamiCard(0, 0, null),
+                width: 64,
+                faceDown: faceDown,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
