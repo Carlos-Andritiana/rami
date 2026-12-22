@@ -19,7 +19,7 @@ class RamiGameState {
   String? winnerId;
   int round;
   int version; // +1 à chaque action (sert à la synchro en ligne)
-  Map<String, int> penalties; // pénalités de la manche terminée
+  Map<String, int> penalties; // pénalités de la partie terminée
 
   RamiGameState({
     required this.players,
@@ -41,6 +41,15 @@ class RamiGameState {
 
   RamiPlayer get current => players[turn];
   RamiCard? get topDiscard => discardPile.isEmpty ? null : discardPile.last;
+  Set<int> get playedCardIds => {
+        for (final meld in table)
+          for (final card in meld.cards) card.id,
+      };
+
+  List<RamiCard> activeHandOf(RamiPlayer player) {
+    final played = playedCardIds;
+    return player.hand.where((card) => !played.contains(card.id)).toList();
+  }
 
   Map<String, dynamic> toJson() => {
         'players': players.map((p) => p.toJson()).toList(),

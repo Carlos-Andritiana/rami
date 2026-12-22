@@ -26,7 +26,7 @@ class _RamiOnlineScreenState extends ConsumerState<RamiOnlineScreen> {
       if (g != null && g.finished && !_resultOpen) {
         _resultOpen = true;
         Future.delayed(const Duration(milliseconds: 1400), () {
-          if (!mounted) return;
+          if (!context.mounted) return;
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -35,16 +35,9 @@ class _RamiOnlineScreenState extends ConsumerState<RamiOnlineScreen> {
                 builder: (ctx, ref, _) {
                   final cur = ref.watch(ramiOnlineProvider);
                   final game = cur.game ?? g;
-                  // Quand l'hôte lance la manche suivante, on revient à la table.
-                  if (!game.finished) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (ctx.mounted && Navigator.canPop(ctx)) Navigator.pop(ctx);
-                    });
-                  }
                   return RamiResultScreen(
                     state: game,
                     myId: cur.uid ?? '',
-                    onNext: cur.isHost && !game.gameFinished ? n.nextRound : null,
                     onQuit: () async {
                       await n.leave();
                       if (ctx.mounted) Navigator.of(ctx).popUntil((r) => r.isFirst);

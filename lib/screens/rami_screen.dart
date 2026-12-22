@@ -26,12 +26,6 @@ class RamiScreen extends ConsumerWidget {
               builder: (_) => RamiResultScreen(
                 state: snapshot,
                 myId: 'me',
-                onNext: snapshot.gameFinished
-                    ? null
-                    : () {
-                        ref.read(ramiGameProvider.notifier).nextRound();
-                        Navigator.pop(context);
-                      },
                 onQuit: () {
                   ref.read(ramiGameProvider.notifier).quit();
                   Navigator.of(context).popUntil((r) => r.isFirst);

@@ -39,11 +39,11 @@ service cloud.firestore {
 
 - 2 jeux de 52 + 4 jokers (108 cartes), 13 cartes chacun, 1 carte en défausse.
 - Tour : prendre la défausse ou piocher une carte de pénalité → poser / compléter → défausser.
-- À la distribution, un joueur qui reçoit au moins 3 jokers gagne immédiatement la partie ; aucune manche suivante n'est proposée.
+- La partie se joue en une seule manche. À la distribution, un joueur qui reçoit au moins 3 jokers gagne immédiatement la partie.
 - **Ouverture : 51 points** posés en une fois (As = 11, figures = 10, joker = valeur de la carte remplacée).
 - Brelan/carré (couleurs différentes, 1 joker max), suite (même couleur, As bas ou haut, 2 jokers max).
-- Après ouverture : compléter n'importe quelle combinaison de la table.
-- Fin de manche : un joueur n'a plus de carte. Les autres prennent la valeur de leur main (joker = 25), **100 s'ils n'ont jamais ouvert**. Le total le plus bas gagne.
+- Après ouverture : compléter n'importe quelle combinaison de la table. Les cartes posées restent visibles dans la main, mais ne peuvent plus être rejouées ni défaussées ; la table affiche uniquement le type et les points de chaque combinaison.
+- Les points des combinaisons posées sont ajoutés immédiatement au score du joueur. La partie se termine quand la main active d'un joueur est vide ; les autres prennent la valeur des cartes encore actives (joker = 25), **100 s'ils n'ont jamais ouvert**. Le total le plus bas gagne.
 
 Les constantes sont dans `lib/utils/rami_constants.dart`, les règles dans `lib/game/rami_rules.dart` : facile à adapter à ta variante (marocain, tunisien...).
 
@@ -55,7 +55,7 @@ Les constantes sont dans `lib/utils/rami_constants.dart`, les règles dans `lib/
 
 ## Limites connues du MVP
 
-- Les mains adverses restent affichées face cachée quel que soit leur nombre de cartes ; leurs combinaisons posées sont également masquées, tandis que les tiennes restent visibles. **Triche possible en ligne** : l'état complet (mains comprises) est dans un seul document Firestore, et les clients valident eux-mêmes. Pour rendre les mains réellement privées : mains dans `rooms/{id}/hands/{uid}`, pioche côté serveur, validation avec Cloud Functions.
+- Les mains adverses restent affichées face cachée quel que soit leur nombre de cartes ; aucune carte posée n'est affichée sur la table. **Triche possible en ligne** : l'état complet (mains comprises) est dans un seul document Firestore, et les clients valident eux-mêmes. Pour rendre les mains réellement privées : mains dans `rooms/{id}/hands/{uid}`, pioche côté serveur, validation avec Cloud Functions.
 - Pas de remplacement d'un joueur déconnecté, ni de chronomètre de tour.
 - Pas de remplacement de joker déjà posé sur la table.
 - Sons : sons système uniquement (`RamiAudioService`) ; ajoute `audioplayers` + des mp3 pour de vrais sons.

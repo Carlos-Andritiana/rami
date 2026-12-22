@@ -14,19 +14,22 @@ class BotHard extends RamiBot {
     final top = s.topDiscard;
     if (top == null) return false;
     if (p.opened && RamiBot.canLayOffOnTable(s, top)) return true;
-    final base = MeldFinder.best(p.hand).points;
-    final withCard = MeldFinder.best([...p.hand, top]);
+    final hand = s.activeHandOf(p);
+    final base = MeldFinder.best(hand).points;
+    final withCard = MeldFinder.best([...hand, top]);
     final used = withCard.groups.any((g) => g.any((c) => c.id == top.id));
     if (used && withCard.points > base) return true;
     if (top.isJoker) return true;
-    return RamiBot.connectivity(top, p.hand) >= 4;
+    return RamiBot.connectivity(top, hand) >= 4;
   }
 
   @override
   int chooseDiscard(RamiGameState s) {
     final p = s.current;
-    final hand = p.hand;
-    final danger = s.players.any((o) => o.id != p.id && o.hand.length <= 3);
+    final hand = s.activeHandOf(p);
+    final danger = s.players.any(
+      (o) => o.id != p.id && s.activeHandOf(o).length <= 3,
+    );
     final cands = RamiBot.discardable(hand);
     int score(RamiCard c) {
       final conn = RamiBot.connectivity(c, hand);

@@ -110,13 +110,6 @@ class RamiOnlineService {
     });
   }
 
-  /// Nouvelle manche (hôte) : repart à la version 0.
-  Future<void> newRound(String code, RamiGameState s) => _rooms.doc(code).update({
-        'state': s.encode(),
-        'version': s.version,
-        'status': 'playing',
-      });
-
   Future<void> leave(RamiRoom room, String uid) async {
     final ref = _rooms.doc(room.code);
     if (room.status == 'waiting') {

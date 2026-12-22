@@ -15,7 +15,7 @@ class BotEasy extends RamiBot {
 
   @override
   int chooseDiscard(RamiGameState s) {
-    final cands = RamiBot.discardable(s.current.hand);
+    final cands = RamiBot.discardable(s.activeHandOf(s.current));
     return cands[Random().nextInt(cands.length)].id;
   }
 }

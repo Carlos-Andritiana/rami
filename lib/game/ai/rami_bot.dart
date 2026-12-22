@@ -29,7 +29,8 @@ abstract class RamiBot {
   /// Combinaisons à poser (main = 15 cartes après pioche). Vide = rien.
   List<List<RamiCard>> chooseMelds(RamiGameState s) {
     final p = s.current;
-    final plan = MeldFinder.best(p.hand);
+    final hand = s.activeHandOf(p);
+    final plan = MeldFinder.best(hand);
     if (plan.groups.isEmpty) return [];
     if (!p.opened && plan.points < RamiConstants.openingPoints) return [];
     return plan.groups;

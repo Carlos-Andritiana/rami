@@ -15,8 +15,6 @@ class RamiEngine {
   static RamiGameState newGame(
     List<RamiPlayer> players, {
     Random? random,
-    int round = 1,
-    int startIndex = 0,
   }) {
     final deck = RamiDeck.shuffled(random);
     for (final p in players) {
@@ -33,35 +31,20 @@ class RamiEngine {
       players: players,
       drawPile: deck,
       discardPile: discard,
-      turn: startIndex % players.length,
-      round: round,
+      turn: 0,
+      round: 1,
     );
     final jokerWinner = players.where(
       (p) => p.hand.where((card) => card.isJoker).length >= 3,
     );
     if (jokerWinner.isNotEmpty) {
-      state.gameFinished = true;
       RamiScoring.settle(state, jokerWinner.first.id);
     }
     return state;
   }
 
-  static RamiGameState nextRound(RamiGameState old, {Random? random}) {
-    if (old.gameFinished) throw StateError('La partie est terminée.');
-    final players = old.players
-        .map((p) => RamiPlayer(
-              id: p.id,
-              name: p.name,
-              isBot: p.isBot,
-              botLevel: p.botLevel,
-              score: p.score,
-            ))
-        .toList();
-    return newGame(players, random: random, round: old.round + 1, startIndex: old.round);
-  }
-
   static String? drawFromPile(RamiGameState s) {
-    if (s.finished) return 'La manche est terminée.';
+    if (s.finished) return 'La partie est terminée.';
     if (s.phase != TurnPhase.draw) return 'Tu as déjà pioché.';
     if (s.drawPile.isEmpty) {
       if (s.discardPile.length <= 1) {
@@ -83,7 +66,7 @@ class RamiEngine {
   }
 
   static String? drawFromDiscard(RamiGameState s) {
-    if (s.finished) return 'La manche est terminée.';
+    if (s.finished) return 'La partie est terminée.';
     if (s.phase != TurnPhase.draw) return 'Tu as déjà pioché.';
     if (s.discardPile.isEmpty) return 'La défausse est vide.';
     s.current.hand.add(s.discardPile.removeLast());
@@ -95,16 +78,18 @@ class RamiEngine {
   /// Pose une ou plusieurs combinaisons (ids de cartes de la main).
   /// Pour ouvrir : total >= 51 points dans la même action.
   static String? playMelds(RamiGameState s, List<List<int>> groups) {
-    if (s.finished) return 'La manche est terminée.';
+    if (s.finished) return 'La partie est terminée.';
     if (s.phase != TurnPhase.play) return "Pioche d'abord une carte.";
     if (groups.isEmpty) return 'Aucune combinaison.';
     final p = s.current;
+    final played = s.playedCardIds;
     final used = <int>{};
     final melds = <RamiMeld>[];
     for (final g in groups) {
       final cards = <RamiCard>[];
       for (final id in g) {
         if (!used.add(id)) return 'Carte utilisée deux fois.';
+        if (played.contains(id)) return 'Cette carte est déjà posée.';
         final idx = p.hand.indexWhere((c) => c.id == id);
         if (idx < 0) return 'Carte introuvable dans ta main.';
         cards.add(p.hand[idx]);
@@ -117,45 +102,48 @@ class RamiEngine {
     if (!p.opened && total < RamiConstants.openingPoints) {
       return 'Il faut ${RamiConstants.openingPoints} points pour ouvrir (tu as $total).';
     }
-    p.hand.removeWhere((c) => used.contains(c.id));
     s.table.addAll(melds);
     s.cardOwners.addEntries(
       melds.expand((meld) => meld.cards).map((card) => MapEntry(card.id, p.id)),
     );
+    p.score += total;
     p.opened = true;
     s.version++;
-    if (p.hand.isEmpty) RamiScoring.settle(s, p.id);
+    if (s.activeHandOf(p).isEmpty) RamiScoring.settle(s, p.id);
     return null;
   }
 
   /// Ajoute une carte à une combinaison de la table (après ouverture).
   static String? layOff(RamiGameState s, int cardId, int meldIndex) {
-    if (s.finished) return 'La manche est terminée.';
+    if (s.finished) return 'La partie est terminée.';
     if (s.phase != TurnPhase.play) return "Pioche d'abord une carte.";
     final p = s.current;
     if (!p.opened) return "Tu dois d'abord ouvrir.";
     if (meldIndex < 0 || meldIndex >= s.table.length) return 'Combinaison introuvable.';
     final idx = p.hand.indexWhere((c) => c.id == cardId);
     if (idx < 0) return 'Carte introuvable dans ta main.';
-    final m = RamiRules.tryLayOff(s.table[meldIndex], p.hand[idx]);
+    if (s.playedCardIds.contains(cardId)) return 'Cette carte est déjà posée.';
+    final oldMeld = s.table[meldIndex];
+    final m = RamiRules.tryLayOff(oldMeld, p.hand[idx]);
     if (m == null) return 'Cette carte ne va pas ici.';
     s.table[meldIndex] = m;
     s.cardOwners[cardId] = p.id;
-    p.hand.removeAt(idx);
+    p.score += m.points - oldMeld.points;
     s.version++;
-    if (p.hand.isEmpty) RamiScoring.settle(s, p.id);
+    if (s.activeHandOf(p).isEmpty) RamiScoring.settle(s, p.id);
     return null;
   }
 
   static String? discard(RamiGameState s, int cardId) {
-    if (s.finished) return 'La manche est terminée.';
+    if (s.finished) return 'La partie est terminée.';
     if (s.phase != TurnPhase.play) return "Pioche d'abord une carte.";
     final p = s.current;
     final idx = p.hand.indexWhere((c) => c.id == cardId);
     if (idx < 0) return 'Carte introuvable dans ta main.';
+    if (s.playedCardIds.contains(cardId)) return 'Cette carte est déjà posée.';
     s.discardPile.add(p.hand.removeAt(idx));
     s.version++;
-    if (p.hand.isEmpty) {
+    if (s.activeHandOf(p).isEmpty) {
       RamiScoring.settle(s, p.id);
     } else {
       s.turn = (s.turn + 1) % s.players.length;

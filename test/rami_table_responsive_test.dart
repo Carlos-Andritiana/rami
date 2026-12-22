@@ -8,7 +8,7 @@ import 'package:rami/service/rami_audio_service.dart';
 import 'package:rami/widgets/rami/rami_table.dart';
 
 void main() {
-  testWidgets('keeps the table within small, medium, and large portrait screens',
+  testWidgets('keeps the table usable on portrait and short landscape screens',
       (tester) async {
     final wasAudioEnabled = RamiAudioService.enabled;
     RamiAudioService.enabled = false;
@@ -19,6 +19,8 @@ void main() {
       const Size(320, 568),
       const Size(375, 812),
       const Size(430, 932),
+      const Size(568, 320),
+      const Size(812, 375),
     ]) {
       await tester.binding.setSurfaceSize(size);
       final state = RamiGameState(
@@ -67,6 +69,11 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.takeException(), isNull, reason: 'Viewport: $size');
+      expect(
+        find.byType(SingleChildScrollView),
+        size.height < 500 ? findsOneWidget : findsNothing,
+        reason: 'Viewport: $size',
+      );
     }
   });
 }

@@ -66,9 +66,9 @@ class RamiBotRunner {
     // 3. Compléter des combinaisons de la table
     if (p.opened && bot.usesLayOff) {
       var progressed = true;
-      while (progressed && !s.finished && p.hand.length > 1) {
+      while (progressed && !s.finished && s.activeHandOf(p).length > 1) {
         progressed = false;
-        for (final card in List<RamiCard>.of(p.hand)) {
+        for (final card in s.activeHandOf(p)) {
           final mi = s.table.indexWhere((m) => RamiRules.tryLayOff(m, card) != null);
           if (mi < 0) continue;
           if (!await pause()) return;

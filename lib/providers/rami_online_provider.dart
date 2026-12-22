@@ -177,7 +177,7 @@ class RamiOnlineNotifier extends Notifier<RamiOnlineState> {
     final cur = state.game;
     final room = state.room;
     if (cur == null || room == null) return 'Pas de partie.';
-    if (cur.finished) return 'La manche est terminée.';
+    if (cur.finished) return 'La partie est terminée.';
     if (cur.current.id != state.uid) return "Ce n'est pas ton tour.";
     final before = cur.clone();
     final g = cur.clone();
@@ -228,19 +228,6 @@ class RamiOnlineNotifier extends Notifier<RamiOnlineState> {
         (b, a) => RamiAnimEvent(RamiAnimKind.discard, b.turn, _inHand(b, b.turn, cardId)),
       );
 
-  /// Nouvelle manche (hôte).
-  Future<void> nextRound() async {
-    final g = state.game;
-    final room = state.room;
-    if (g == null || room == null || !state.isHost || g.gameFinished) return;
-    final ng = RamiEngine.nextRound(g);
-    _expectedVersion = 0;
-    try {
-      await _service.newRound(room.code, ng);
-    } catch (e) {
-      _fail(e);
-    }
-  }
 }
 
 final ramiOnlineProvider =

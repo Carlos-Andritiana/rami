@@ -36,16 +36,6 @@ class RamiGameNotifier extends Notifier<RamiGameState?> {
     _afterAction(initialDelay: RamiConstants.dealTotal(_work!.players.length));
   }
 
-  void nextRound() {
-    final w = _work;
-    if (w == null || w.gameFinished) return;
-    _session++;
-    _busy = false;
-    _work = RamiEngine.nextRound(w);
-    state = _work!.clone();
-    _afterAction(initialDelay: RamiConstants.dealTotal(_work!.players.length));
-  }
-
   void quit() {
     _session++;
     _busy = false;
@@ -60,7 +50,7 @@ class RamiGameNotifier extends Notifier<RamiGameState?> {
 
   String? _guard() {
     final w = _work;
-    if (w == null || w.finished) return 'La manche est terminée.';
+    if (w == null || w.finished) return 'La partie est terminée.';
     if (_busy || w.current.id != 'me') return "Ce n'est pas ton tour.";
     return null;
   }

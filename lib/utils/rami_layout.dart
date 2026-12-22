@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class RamiLayout {
-  static const botNames = ['Hasina', 'Rado', 'Miora'];
+  static const botNames = ['Nord', 'Est', 'Ouest'];
   static const avatarColors = [
     Color(0xFFF59E0B),
     Color(0xFF3B82F6),

@@ -2,70 +2,88 @@ import 'package:flutter/material.dart';
 
 import '../../utils/rami_theme.dart';
 
-/// Avatar de joueur avec son nombre de cartes et son score.
+enum ScoreBadgePosition { above, below, left, right }
+
+/// Avatar de siège avec le nombre de cartes et le score du joueur.
 class PlayerBadge extends StatelessWidget {
-  final String name;
+  final String seatCode;
   final bool isTurn;
   final bool opened; // a déjà posé son ouverture
   final int cardCount;
   final int score;
-  final bool statsOnLeft;
-  final bool statsVertical;
+  final ScoreBadgePosition badgePosition;
   final double size;
 
   const PlayerBadge({
     super.key,
-    required this.name,
+    required this.seatCode,
     required this.isTurn,
     required this.cardCount,
     required this.score,
+    required this.badgePosition,
     this.opened = false,
-    this.statsOnLeft = false,
-    this.statsVertical = false,
     this.size = 56,
   });
 
   static const double _statsWidth = 72;
+  static const double _sideStatsWidth = 60;
   static const double _gap = 6;
   static const double _verticalGap = 4;
   static const double _statsHeight = 36;
 
-  double get badgeWidth => statsVertical ? _statsWidth : size + _gap + _statsWidth;
-  double get badgeHeight =>
-      statsVertical ? size + _verticalGap + _statsHeight : size;
+  double get badgeWidth => switch (badgePosition) {
+        ScoreBadgePosition.above || ScoreBadgePosition.below =>
+          _statsWidth > size ? _statsWidth : size,
+        ScoreBadgePosition.left || ScoreBadgePosition.right =>
+          _sideStatsWidth + _gap + size,
+      };
+
+  double get badgeHeight => switch (badgePosition) {
+        ScoreBadgePosition.above || ScoreBadgePosition.below =>
+          _statsHeight + _verticalGap + size,
+        ScoreBadgePosition.left || ScoreBadgePosition.right =>
+          _statsHeight > size ? _statsHeight : size,
+      };
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
     return SizedBox(
       width: badgeWidth,
       height: badgeHeight,
-      child: statsVertical
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _avatar(initial),
-                const SizedBox(height: _verticalGap),
-                _stats(),
-              ],
-            )
-          : Row(
-              children: [
-                if (statsOnLeft) ...[
-                  _stats(),
-                  const SizedBox(width: _gap),
-                ],
-                _avatar(initial),
-                if (!statsOnLeft) ...[
-                  const SizedBox(width: _gap),
-                  _stats(),
-                ],
-              ],
-            ),
+      child: switch (badgePosition) {
+        ScoreBadgePosition.above => Column(
+            children: [
+              _stats(),
+              const SizedBox(height: _verticalGap),
+              _avatar(),
+            ],
+          ),
+        ScoreBadgePosition.below => Column(
+            children: [
+              _avatar(),
+              const SizedBox(height: _verticalGap),
+              _stats(),
+            ],
+          ),
+        ScoreBadgePosition.left => Row(
+            children: [
+              _stats(width: _sideStatsWidth),
+              const SizedBox(width: _gap),
+              _avatar(),
+            ],
+          ),
+        ScoreBadgePosition.right => Row(
+            children: [
+              _avatar(),
+              const SizedBox(width: _gap),
+              _stats(width: _sideStatsWidth),
+            ],
+          ),
+      },
     );
   }
 
-  Widget _avatar(String initial) => SizedBox(
+  Widget _avatar() => SizedBox(
         width: size,
         height: size,
         child: Stack(
@@ -85,7 +103,7 @@ class PlayerBadge extends StatelessWidget {
                 radius: size / 2,
                 backgroundColor: Colors.grey[300],
                 child: Text(
-                  initial,
+                  seatCode,
                   style: TextStyle(
                     fontSize: size * 0.43,
                     fontWeight: FontWeight.bold,
@@ -104,9 +122,9 @@ class PlayerBadge extends StatelessWidget {
         ),
       );
 
-  Widget _stats() {
+  Widget _stats({double width = _statsWidth}) {
     return SizedBox(
-      width: _statsWidth,
+      width: width,
       height: _statsHeight,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),

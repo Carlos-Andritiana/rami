@@ -7,10 +7,11 @@ void main() {
     Widget badge({required int cardCount, required int score}) => MaterialApp(
           home: Center(
             child: PlayerBadge(
-              name: 'Joueur',
+              seatCode: 'N',
               isTurn: false,
               cardCount: cardCount,
               score: score,
+              badgePosition: ScoreBadgePosition.above,
             ),
           ),
         );
@@ -18,9 +19,73 @@ void main() {
     await tester.pumpWidget(badge(cardCount: 8, score: 45));
     expect(find.text('8 cartes'), findsOneWidget);
     expect(find.text('45 pts'), findsOneWidget);
+    expect(find.text('N'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('8 cartes')).dy,
+      lessThan(tester.getTopLeft(find.text('N')).dy),
+    );
 
     await tester.pumpWidget(badge(cardCount: 7, score: 50));
     expect(find.text('7 cartes'), findsOneWidget);
     expect(find.text('50 pts'), findsOneWidget);
+  });
+
+  testWidgets('mirrors east and west score badges around their abbreviation',
+      (tester) async {
+    Future<void> pumpBadge(ScoreBadgePosition position, String seat) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: PlayerBadge(
+              seatCode: seat,
+              isTurn: false,
+              cardCount: 8,
+              score: 45,
+              badgePosition: position,
+              size: 36,
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpBadge(ScoreBadgePosition.left, 'O');
+
+    expect(find.text('O'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('8 cartes')).dx,
+      lessThan(tester.getTopLeft(find.text('O')).dx),
+    );
+
+    await pumpBadge(ScoreBadgePosition.right, 'E');
+    expect(find.text('E'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('E')).dx,
+      lessThan(tester.getTopLeft(find.text('8 cartes')).dx),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('places south badge below its seat marker', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: PlayerBadge(
+            seatCode: 'S',
+            isTurn: false,
+            cardCount: 13,
+            score: 0,
+            badgePosition: ScoreBadgePosition.below,
+            size: 36,
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getTopLeft(find.text('S')).dy,
+      lessThan(tester.getTopLeft(find.text('13 cartes')).dy),
+    );
+    expect(tester.takeException(), isNull);
   });
 }

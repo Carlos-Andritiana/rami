@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../models/rami_player.dart';
+import 'card_fan_geometry.dart';
 import 'player_badge_widget.dart';
 import 'playing_card_widget.dart';
 
@@ -14,8 +15,6 @@ enum OpponentSeat { north, west, east }
 /// Nord = 180°, Ouest = 90°, Est = 270°.
 class OpponentHandWidget extends StatelessWidget {
   static const double defaultCardWidth = 44;
-  static const double fanRadius = 300;
-  static const double maxStep = 15;
 
   final RamiPlayer player;
   final int cardCount; // cartes affichées (pendant la distribution : celles déjà reçues)
@@ -23,6 +22,7 @@ class OpponentHandWidget extends StatelessWidget {
   final OpponentSeat seat;
   final GlobalKey seatKey;
   final double cardWidth;
+  final bool compact;
 
   const OpponentHandWidget({
     super.key,
@@ -31,44 +31,57 @@ class OpponentHandWidget extends StatelessWidget {
     required this.isTurn,
     required this.seat,
     required this.seatKey,
+    required this.compact,
     this.cardWidth = defaultCardWidth,
   });
 
-  double get cardHeight => cardWidth * 1.4;
   double get badgeSize => math.min(36, cardWidth);
-  double get fanHeight => cardHeight + cardWidth * 24 / defaultCardWidth;
+  double get fanLift => compact ? 12 : 20;
 
   static double sideWidthFor(double cardWidth) =>
-      math.max(72.0, cardWidth * (1.4 + 24 / defaultCardWidth));
+      math.max(102.0, cardWidth * (1.4 + 24 / defaultCardWidth));
 
   @override
   Widget build(BuildContext context) {
     final badge = PlayerBadge(
-      name: player.name,
+      seatCode: switch (seat) {
+        OpponentSeat.north => 'N',
+        OpponentSeat.west => 'O',
+        OpponentSeat.east => 'E',
+      },
       isTurn: isTurn,
       opened: player.opened,
       cardCount: cardCount,
       score: player.score,
-      statsVertical: seat != OpponentSeat.north,
+      badgePosition: switch (seat) {
+        OpponentSeat.north => ScoreBadgePosition.above,
+        OpponentSeat.west => ScoreBadgePosition.left,
+        OpponentSeat.east => ScoreBadgePosition.right,
+      },
       size: badgeSize,
     );
 
     switch (seat) {
       case OpponentSeat.north:
-        return SizedBox(
-          key: seatKey,
-          width: double.infinity,
-          height: badge.badgeHeight + 4 + fanHeight,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                top: badge.badgeHeight + 4,
-                child: RotatedBox(quarterTurns: 2, child: _fan()),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final fanHeight = _fanHeightFor(constraints.maxWidth);
+            return SizedBox(
+              key: seatKey,
+              width: double.infinity,
+              height: badge.badgeHeight + 4 + fanHeight,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    top: badge.badgeHeight + 4,
+                    child: RotatedBox(quarterTurns: 2, child: _fan()),
+                  ),
+                  Align(alignment: Alignment.topCenter, child: badge),
+                ],
               ),
-              Align(alignment: Alignment.topCenter, child: badge),
-            ],
-          ),
+            );
+          },
         );
       case OpponentSeat.west:
         return SizedBox.expand(
@@ -80,7 +93,7 @@ class OpponentHandWidget extends StatelessWidget {
                 top: badge.badgeHeight + 4,
                 child: RotatedBox(quarterTurns: 1, child: _fan()),
               ),
-              _overflowBadge(Alignment.topLeft, badge),
+              Align(alignment: Alignment.topCenter, child: badge),
             ],
           ),
         );
@@ -94,22 +107,29 @@ class OpponentHandWidget extends StatelessWidget {
                 top: badge.badgeHeight + 4,
                 child: RotatedBox(quarterTurns: 3, child: _fan()),
               ),
-              _overflowBadge(Alignment.topRight, badge),
+              Align(alignment: Alignment.topCenter, child: badge),
             ],
           ),
         );
     }
   }
 
-  Widget _overflowBadge(Alignment alignment, PlayerBadge badge) => Align(
-        alignment: alignment,
-        child: OverflowBox(
-          alignment: alignment,
-          minWidth: badge.badgeWidth,
-          maxWidth: badge.badgeWidth,
-          child: badge,
-        ),
-      );
+  double _fanHeightFor(double available) {
+    final stepAngle = CardFanGeometry.stepAngle(
+      available: available,
+      cardWidth: cardWidth,
+      count: cardCount,
+      lift: fanLift,
+      maxFanHeight:
+          seat == OpponentSeat.north ? null : sideWidthFor(cardWidth),
+    );
+    return CardFanGeometry.handHeight(
+      count: cardCount,
+      cardWidth: cardWidth,
+      stepAngle: stepAngle,
+      lift: fanLift,
+    );
+  }
 
   Widget _fan() {
     return LayoutBuilder(
@@ -117,17 +137,16 @@ class OpponentHandWidget extends StatelessWidget {
         final available = constraints.maxWidth;
         final n = cardCount;
         final center = (n - 1) / 2;
-        final maxAngle = available <= cardWidth
-            ? 0.0
-            : math.asin(((available - cardWidth) / (2 * fanRadius)).clamp(0.0, 1.0));
-        final stepAngle = n <= 1 || center == 0
-            ? 0.0
-            : math.min(
-                maxStep * cardWidth / defaultCardWidth / fanRadius,
-                maxAngle / center,
-              );
+        final stepAngle = CardFanGeometry.stepAngle(
+          available: available,
+          cardWidth: cardWidth,
+          count: n,
+          lift: fanLift,
+          maxFanHeight:
+              seat == OpponentSeat.north ? null : sideWidthFor(cardWidth),
+        );
         return SizedBox(
-          height: fanHeight,
+          height: _fanHeightFor(available),
           width: double.infinity,
           child: Stack(
             clipBehavior: Clip.none,
@@ -136,9 +155,9 @@ class OpponentHandWidget extends StatelessWidget {
                 Positioned(
                   left: available / 2 -
                       cardWidth / 2 +
-                      fanRadius * math.sin((i - center) * stepAngle),
-                  top: cardWidth * 6 / defaultCardWidth +
-                      fanRadius * (1 - math.cos((i - center) * stepAngle)),
+                      CardFanGeometry.radius *
+                          math.sin((i - center) * stepAngle),
+                  top: CardFanGeometry.top((i - center) * stepAngle, fanLift),
                   child: Transform.rotate(
                     angle: (i - center) * stepAngle,
                     child: PlayingCardWidget(
