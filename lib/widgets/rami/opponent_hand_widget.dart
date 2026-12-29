@@ -35,11 +35,16 @@ class OpponentHandWidget extends StatelessWidget {
     this.cardWidth = defaultCardWidth,
   });
 
-  double get badgeSize => math.min(36, cardWidth);
-  double get fanLift => compact ? 12 : 20;
+  double get badgeSize =>
+      seat == OpponentSeat.north ? math.min(36, cardWidth) : 28;
+  double get fanLift => 0; // un adversaire ne soulève pas de carte
 
-  static double sideWidthFor(double cardWidth) =>
-      math.max(102.0, cardWidth * (1.4 + 24 / defaultCardWidth));
+  double get fanCardWidth => cardWidth;
+
+  static double sideWidthFor(double cardWidth) => _sideFanWidth(cardWidth);
+
+  static double _sideFanWidth(double cardWidth) =>
+      cardWidth * 1.45 + 22;
 
   @override
   Widget build(BuildContext context) {
@@ -84,30 +89,28 @@ class OpponentHandWidget extends StatelessWidget {
           },
         );
       case OpponentSeat.west:
-        return SizedBox.expand(
-          key: seatKey,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                top: badge.badgeHeight + 4,
-                child: RotatedBox(quarterTurns: 1, child: _fan()),
-              ),
-              Align(alignment: Alignment.topCenter, child: badge),
-            ],
-          ),
-        );
       case OpponentSeat.east:
+        final west = seat == OpponentSeat.west;
+        final fan = SizedBox(
+          width: _sideFanWidth(cardWidth),
+          child: RotatedBox(quarterTurns: west ? 1 : 3, child: _fan()),
+        );
         return SizedBox.expand(
           key: seatKey,
           child: Stack(
-            clipBehavior: Clip.none,
             children: [
               Positioned.fill(
-                top: badge.badgeHeight + 4,
-                child: RotatedBox(quarterTurns: 3, child: _fan()),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: west
+                      ? [fan, const Spacer()]
+                      : [const Spacer(), fan],
+                ),
               ),
-              Align(alignment: Alignment.topCenter, child: badge),
+              Align(
+                alignment: west ? Alignment.centerLeft : Alignment.centerRight,
+                child: badge,
+              ),
             ],
           ),
         );
@@ -117,15 +120,15 @@ class OpponentHandWidget extends StatelessWidget {
   double _fanHeightFor(double available) {
     final stepAngle = CardFanGeometry.stepAngle(
       available: available,
-      cardWidth: cardWidth,
+      cardWidth: fanCardWidth,
       count: cardCount,
       lift: fanLift,
       maxFanHeight:
-          seat == OpponentSeat.north ? null : sideWidthFor(cardWidth),
+          seat == OpponentSeat.north ? null : _sideFanWidth(cardWidth),
     );
     return CardFanGeometry.handHeight(
       count: cardCount,
-      cardWidth: cardWidth,
+      cardWidth: fanCardWidth,
       stepAngle: stepAngle,
       lift: fanLift,
     );
@@ -139,11 +142,11 @@ class OpponentHandWidget extends StatelessWidget {
         final center = (n - 1) / 2;
         final stepAngle = CardFanGeometry.stepAngle(
           available: available,
-          cardWidth: cardWidth,
+          cardWidth: fanCardWidth,
           count: n,
           lift: fanLift,
           maxFanHeight:
-              seat == OpponentSeat.north ? null : sideWidthFor(cardWidth),
+              seat == OpponentSeat.north ? null : _sideFanWidth(cardWidth),
         );
         return SizedBox(
           height: _fanHeightFor(available),
@@ -154,7 +157,7 @@ class OpponentHandWidget extends StatelessWidget {
               for (var i = 0; i < n; i++)
                 Positioned(
                   left: available / 2 -
-                      cardWidth / 2 +
+                      fanCardWidth / 2 +
                       CardFanGeometry.radius *
                           math.sin((i - center) * stepAngle),
                   top: CardFanGeometry.top((i - center) * stepAngle, fanLift),
@@ -163,7 +166,7 @@ class OpponentHandWidget extends StatelessWidget {
                     child: PlayingCardWidget(
                       card: null,
                       faceUp: false,
-                      width: cardWidth,
+                      width: fanCardWidth,
                     ),
                   ),
                 ),

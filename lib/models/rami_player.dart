@@ -6,8 +6,8 @@ class RamiPlayer {
   final bool isBot;
   final int botLevel; // 0 facile, 1 moyen, 2 difficile
   List<RamiCard> hand;
-  bool opened; // a déjà posé ses 51 points
-  int score; // total de pénalités (le plus bas gagne)
+  bool opened; // a déjà ouvert (20 points)
+  int score; // total des combinaisons posées (le plus haut gagne)
 
   RamiPlayer({
     required this.id,

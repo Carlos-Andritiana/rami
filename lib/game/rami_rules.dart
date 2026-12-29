@@ -5,7 +5,8 @@ import '../models/rami_meld.dart';
 /// - Brelan/carré : 3 ou 4 cartes de même valeur, couleurs différentes (max 1 joker).
 /// - Suite : 3+ cartes de même couleur, valeurs consécutives (As bas ou haut, max 2 jokers).
 class RamiRules {
-  static int _posPoints(int pos) => (pos == 1 || pos == 14) ? 11 : (pos > 10 ? 10 : pos);
+  /// Barème d'une combinaison : 3 cartes = 20 pts, 4 cartes ou plus = 40 pts.
+  static int meldPoints(int cardCount) => cardCount >= 4 ? 40 : 20;
 
   /// Valide et ordonne un groupe de cartes. Retourne null si invalide.
   /// [type] force le type (utile pour compléter une combinaison existante).
@@ -26,8 +27,7 @@ class RamiRules {
     final rank = real.first.rank;
     if (real.any((c) => c.rank != rank)) return null;
     if (real.map((c) => c.suit).toSet().length != real.length) return null;
-    final unit = rank == 1 ? 11 : (rank > 10 ? 10 : rank);
-    return RamiMeld(MeldType.set, [...real, ...jokers], unit * cards.length);
+    return RamiMeld(MeldType.set, [...real, ...jokers], meldPoints(cards.length));
   }
 
   static RamiMeld? _arrangeRun(List<RamiCard> cards) {
@@ -58,13 +58,11 @@ class RamiRules {
 
       final pool = List<RamiCard>.of(jokers);
       final out = <RamiCard>[];
-      var pts = 0;
       for (var p = lo; p <= hi; p++) {
         final idx = real.indexWhere((c) => posOf(c) == p);
         out.add(idx >= 0 ? real[idx] : pool.removeLast());
-        pts += _posPoints(p);
       }
-      return RamiMeld(MeldType.run, out, pts);
+      return RamiMeld(MeldType.run, out, meldPoints(out.length));
     }
     return null;
   }

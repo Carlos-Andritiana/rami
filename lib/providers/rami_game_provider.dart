@@ -76,7 +76,7 @@ class RamiGameNotifier extends Notifier<RamiGameState?> {
     final card = w.topDiscard;
     final err = RamiEngine.drawFromDiscard(w);
     if (err != null) return err;
-    _publish(RamiAnimEvent(RamiAnimKind.drawDiscard, i, card));
+    _publish(w.finished ? null : RamiAnimEvent(RamiAnimKind.drawDiscard, i, card));
     return null;
   }
 

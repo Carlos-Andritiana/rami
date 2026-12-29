@@ -42,6 +42,7 @@ class RamiBotRunner {
     if (top != null && bot.shouldTakeDiscard(s)) {
       RamiEngine.drawFromDiscard(s);
       emit(RamiAnimEvent(RamiAnimKind.drawDiscard, idx, top));
+      if (s.finished) return;
     } else {
       RamiEngine.drawFromPile(s);
       if (s.finished) {

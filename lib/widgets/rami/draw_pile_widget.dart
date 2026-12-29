@@ -31,10 +31,16 @@ class DrawPileWidget extends StatelessWidget {
           PulseGlow(
             active: enabled,
             radius: 8,
-            child: SizedBox(
+            child: Container(
               key: pileKey,
-              width: w + 6,
-              height: w * 1.45 + 4,
+              width: w + 4,
+              height: w * 1.45 + 6,
+              padding: const EdgeInsets.symmetric(vertical: 1),
+              decoration: BoxDecoration(
+                color: Colors.white12,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.white24),
+              ),
               child: Stack(
                 children: [
                   for (var i = 0; i < 3; i++)
@@ -53,7 +59,7 @@ class DrawPileWidget extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           SizedBox(
-            width: w + 6,
+            width: w + 4,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(

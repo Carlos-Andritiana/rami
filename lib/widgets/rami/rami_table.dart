@@ -363,23 +363,14 @@ class _RamiTableState extends ConsumerState<RamiTable> {
               final centerWidth =
                   math.max(0.0, contentWidth - sideWidth * sideCount);
               final pileGap =
-                  (centerWidth * 0.18).clamp(8.0, 32.0).toDouble();
+                  (centerWidth * 0.12).clamp(8.0, 28.0).toDouble();
               final shortBoardHeight = (constraints.maxHeight * 0.3)
-                  .clamp(96.0, 160.0)
+                  .clamp(120.0, 160.0)
                   .toDouble();
               final maxPileWidth = ((shortBoardHeight - 26) / 1.45)
-                  .clamp(24.0, 56.0)
+                  .clamp(24.0, 66.0)
                   .toDouble();
-              final pileCardWidth = isShort
-                  ? math.min(
-                      ((centerWidth - pileGap - 16) / 2)
-                          .clamp(24.0, 56.0)
-                          .toDouble(),
-                      maxPileWidth,
-                    )
-                  : ((centerWidth - pileGap - 16) / 2)
-                      .clamp(24.0, 56.0)
-                      .toDouble();
+              final pileCardWidth = math.min(opponentCardWidth, maxPileWidth);
 
               Widget? opponent(OpponentSeat seat) {
                 final i = seatOf[seat];
@@ -422,7 +413,9 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                                   onDropCard: _layOff,
                                 ),
                               ),
-                              Row(
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   DrawPileWidget(
@@ -447,6 +440,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                                     onDrop: _discard,
                                   ),
                                 ],
+                                ),
                               ),
                               const Expanded(child: SizedBox.shrink()),
                             ],
@@ -568,7 +562,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
             icon: const Icon(Icons.arrow_back_ios_new, size: 18),
             onPressed: _confirmQuit,
           ),
-          Text('Partie unique',
+          Text('Manche ${s.round}',
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(width: 6),
           Expanded(

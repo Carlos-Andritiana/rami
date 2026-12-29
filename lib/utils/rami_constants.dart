@@ -1,10 +1,10 @@
 /// Constantes pures (aucune dépendance Flutter) : utilisables par le moteur.
 class RamiConstants {
   static const int handSize = 13;
-  static const int openingPoints = 51;
+  static const int openingPoints = 20;
+  static const int winningScore = 100;
   static const int jokerCount = 4;
-  static const int notOpenedPenalty = 100;
-  static const int jokerPenalty = 25;
+  static const int jokerWinCount = 3;
 
   static const double cardW = 62;
   static const double cardH = 86.8; // même ratio que la carte dessinée (757 x 1060)

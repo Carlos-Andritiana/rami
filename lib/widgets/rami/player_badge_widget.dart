@@ -26,23 +26,23 @@ class PlayerBadge extends StatelessWidget {
   });
 
   static const double _statsWidth = 72;
-  static const double _sideStatsWidth = 60;
-  static const double _gap = 6;
   static const double _verticalGap = 4;
   static const double _statsHeight = 36;
+  static const double _sideStatsHeight = 28;
+  static const double _sideGap = 2;
 
   double get badgeWidth => switch (badgePosition) {
         ScoreBadgePosition.above || ScoreBadgePosition.below =>
           _statsWidth > size ? _statsWidth : size,
         ScoreBadgePosition.left || ScoreBadgePosition.right =>
-          _sideStatsWidth + _gap + size,
+          _sideStatsHeight + _sideGap + size,
       };
 
   double get badgeHeight => switch (badgePosition) {
         ScoreBadgePosition.above || ScoreBadgePosition.below =>
           _statsHeight + _verticalGap + size,
         ScoreBadgePosition.left || ScoreBadgePosition.right =>
-          _statsHeight > size ? _statsHeight : size,
+          _statsWidth > size ? _statsWidth : size,
       };
 
   @override
@@ -65,23 +65,19 @@ class PlayerBadge extends StatelessWidget {
               _stats(),
             ],
           ),
+        // Côtés : comme au Nord (tableau, avatar, puis cartes), centré.
         ScoreBadgePosition.left => Row(
-            children: [
-              _stats(width: _sideStatsWidth),
-              const SizedBox(width: _gap),
-              _avatar(),
-            ],
+            children: [_sideStats(1), const SizedBox(width: _sideGap), _avatar()],
           ),
         ScoreBadgePosition.right => Row(
-            children: [
-              _avatar(),
-              const SizedBox(width: _gap),
-              _stats(width: _sideStatsWidth),
-            ],
+            children: [_avatar(), const SizedBox(width: _sideGap), _sideStats(3)],
           ),
       },
     );
   }
+
+  Widget _sideStats(int quarterTurns) =>
+      RotatedBox(quarterTurns: quarterTurns, child: _stats(side: true));
 
   Widget _avatar() => SizedBox(
         width: size,
@@ -122,25 +118,31 @@ class PlayerBadge extends StatelessWidget {
         ),
       );
 
-  Widget _stats({double width = _statsWidth}) {
+  Widget _stats({bool side = false}) {
     return SizedBox(
-      width: width,
-      height: _statsHeight,
+      width: _statsWidth,
+      height: side ? _sideStatsHeight : _statsHeight,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        padding: EdgeInsets.symmetric(horizontal: 6, vertical: side ? 1 : 5),
         decoration: BoxDecoration(
           color: const Color(0xD91B241E),
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: Colors.white24),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: isTurn ? Colors.yellow : Colors.white24),
         ),
-        child: Column(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _stat('$cardCount cartes'),
+            _stat(isTurn
+                ? (seatCode == 'S' ? 'Ton tour' : 'Son tour')
+                : '$cardCount cartes'),
             const SizedBox(height: 2),
             _stat('$score pts'),
           ],
+        ),
         ),
       ),
     );

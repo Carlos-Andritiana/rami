@@ -39,18 +39,18 @@ service cloud.firestore {
 
 - 2 jeux de 52 + 4 jokers (108 cartes), 13 cartes chacun, 1 carte en défausse.
 - Tour : prendre la défausse ou piocher une carte de pénalité → poser / compléter → défausser.
-- La partie se joue en une seule manche. À la distribution, un joueur qui reçoit au moins 3 jokers gagne immédiatement la partie.
-- **Ouverture : 51 points** posés en une fois (As = 11, figures = 10, joker = valeur de la carte remplacée).
+- La partie se joue en une seule manche. Dès qu'un joueur a au moins 3 jokers dans sa main active (à la distribution ou après une pioche), il gagne immédiatement avec **100 points** ; les autres gardent leur score.
+- **Ouverture : 20 points** posés en une fois.
 - Brelan/carré (couleurs différentes, 1 joker max), suite (même couleur, As bas ou haut, 2 jokers max).
 - Après ouverture : compléter n'importe quelle combinaison de la table. Les cartes posées restent visibles dans la main, mais ne peuvent plus être rejouées ni défaussées ; la table affiche uniquement le type et les points de chaque combinaison.
-- Les points des combinaisons posées sont ajoutés immédiatement au score du joueur. La partie se termine quand la main active d'un joueur est vide ; les autres prennent la valeur des cartes encore actives (joker = 25), **100 s'ils n'ont jamais ouvert**. Le total le plus bas gagne.
+- Barème des combinaisons : **3 cartes = 20 points, 4 cartes ou plus = 40 points** (plafonné). Le score du joueur est la somme de ses combinaisons posées, plafonné à 100. La partie se termine dès qu'un joueur atteint **100 points** ; le score le plus élevé gagne.
 
 Les constantes sont dans `lib/utils/rami_constants.dart`, les règles dans `lib/game/rami_rules.dart` : facile à adapter à ta variante (marocain, tunisien...).
 
 ## Jouer
 
 - Touche une carte pour la sélectionner, ou glisse-la.
-- **Combiner** : met la sélection de côté (pour poser plusieurs combinaisons d'un coup, utile pour les 51 points). **Poser** : valide.
+- **Combiner** : met la sélection de côté (pour poser plusieurs combinaisons d'un coup). **Poser** : valide.
 - **Défausser** : bouton, ou glisse la carte sur la défausse. Glisser une carte sur une combinaison de la table la complète.
 
 ## Limites connues du MVP

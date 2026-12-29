@@ -34,13 +34,18 @@ class RamiEngine {
       turn: 0,
       round: 1,
     );
-    final jokerWinner = players.where(
-      (p) => p.hand.where((card) => card.isJoker).length >= 3,
-    );
-    if (jokerWinner.isNotEmpty) {
-      RamiScoring.settle(state, jokerWinner.first.id);
+    for (final p in players) {
+      if (_checkJokerWin(state, p)) break;
     }
     return state;
+  }
+
+  /// Un joueur avec au moins trois jokers dans sa main active gagne aussitôt.
+  static bool _checkJokerWin(RamiGameState s, RamiPlayer p) {
+    final jokers = s.activeHandOf(p).where((c) => c.isJoker).length;
+    if (jokers < RamiConstants.jokerWinCount) return false;
+    RamiScoring.jokerWin(s, p.id);
+    return true;
   }
 
   static String? drawFromPile(RamiGameState s) {
@@ -61,6 +66,7 @@ class RamiEngine {
     }
     s.current.hand.add(s.drawPile.removeLast());
     s.phase = TurnPhase.play;
+    _checkJokerWin(s, s.current);
     s.version++;
     return null;
   }
@@ -71,12 +77,13 @@ class RamiEngine {
     if (s.discardPile.isEmpty) return 'La défausse est vide.';
     s.current.hand.add(s.discardPile.removeLast());
     s.phase = TurnPhase.play;
+    _checkJokerWin(s, s.current);
     s.version++;
     return null;
   }
 
   /// Pose une ou plusieurs combinaisons (ids de cartes de la main).
-  /// Pour ouvrir : total >= 51 points dans la même action.
+  /// Pour ouvrir : total >= 20 points dans la même action.
   static String? playMelds(RamiGameState s, List<List<int>> groups) {
     if (s.finished) return 'La partie est terminée.';
     if (s.phase != TurnPhase.play) return "Pioche d'abord une carte.";
@@ -106,10 +113,13 @@ class RamiEngine {
     s.cardOwners.addEntries(
       melds.expand((meld) => meld.cards).map((card) => MapEntry(card.id, p.id)),
     );
-    p.score += total;
+    p.score = min(RamiConstants.winningScore, p.score + total);
     p.opened = true;
     s.version++;
-    if (s.activeHandOf(p).isEmpty) RamiScoring.settle(s, p.id);
+    if (!_checkJokerWin(s, p) &&
+        p.score >= RamiConstants.winningScore) {
+      RamiScoring.settle(s, p.id);
+    }
     return null;
   }
 
@@ -128,9 +138,14 @@ class RamiEngine {
     if (m == null) return 'Cette carte ne va pas ici.';
     s.table[meldIndex] = m;
     s.cardOwners[cardId] = p.id;
-    p.score += m.points - oldMeld.points;
+    p.score = min(
+      RamiConstants.winningScore,
+      p.score + (m.points - oldMeld.points),
+    );
     s.version++;
-    if (s.activeHandOf(p).isEmpty) RamiScoring.settle(s, p.id);
+    if (p.score >= RamiConstants.winningScore) {
+      RamiScoring.settle(s, p.id);
+    }
     return null;
   }
 
@@ -143,12 +158,8 @@ class RamiEngine {
     if (s.playedCardIds.contains(cardId)) return 'Cette carte est déjà posée.';
     s.discardPile.add(p.hand.removeAt(idx));
     s.version++;
-    if (s.activeHandOf(p).isEmpty) {
-      RamiScoring.settle(s, p.id);
-    } else {
-      s.turn = (s.turn + 1) % s.players.length;
-      s.phase = TurnPhase.draw;
-    }
+    s.turn = (s.turn + 1) % s.players.length;
+    s.phase = TurnPhase.draw;
     return null;
   }
 }

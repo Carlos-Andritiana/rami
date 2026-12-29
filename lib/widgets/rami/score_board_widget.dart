@@ -4,7 +4,7 @@ import '../../models/rami_game_state.dart';
 import '../../utils/rami_theme.dart';
 import 'player_avatar_widget.dart';
 
-/// Tableau des scores (total de pénalités : le plus bas est en tête).
+/// Tableau des scores (le plus haut score est en tête).
 class ScoreBoardWidget extends StatelessWidget {
   final RamiGameState state;
   final String myId;
@@ -13,7 +13,7 @@ class ScoreBoardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final order = List.generate(state.players.length, (i) => i)
-      ..sort((a, b) => state.players[a].score.compareTo(state.players[b].score));
+      ..sort((a, b) => state.players[b].score.compareTo(state.players[a].score));
     return Column(
       children: [
         for (final i in order)
@@ -38,11 +38,6 @@ class ScoreBoardWidget extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-                Text(
-                  '+${state.penalties[state.players[i].id] ?? 0}',
-                  style: const TextStyle(color: Colors.white60),
-                ),
-                const SizedBox(width: 14),
                 SizedBox(
                   width: 48,
                   child: Text(

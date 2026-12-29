@@ -47,9 +47,10 @@ class DiscardPileWidget extends StatelessWidget {
                 child: AnimatedContainer(
                   key: pileKey,
                   duration: const Duration(milliseconds: 150),
-                  width: w + 10,
+                  width: w + 4,
                   height: w * 1.45 + 6,
                   decoration: BoxDecoration(
+                    color: Colors.white12,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: hover ? RamiColors.gold : Colors.white24,
@@ -58,6 +59,7 @@ class DiscardPileWidget extends StatelessWidget {
                   ),
                   child: Stack(
                     alignment: Alignment.center,
+                    clipBehavior: Clip.none,
                     children: [
                       for (var i = 0; i < visible.length; i++)
                         Transform.rotate(
@@ -70,7 +72,7 @@ class DiscardPileWidget extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               SizedBox(
-                width: w + 10,
+                width: w + 4,
                 child: const FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(

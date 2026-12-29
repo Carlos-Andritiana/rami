@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../../utils/rami_constants.dart';
 
 class CardFanGeometry {
-  static const double radius = 250;
+  static const double radius = 180;
 
   static double cardWidth(double available, {required bool compact}) =>
       (available / 6.6)
@@ -19,7 +19,7 @@ class CardFanGeometry {
   }) {
     if (count <= 1) return 0;
     final step = ((available - cardWidth - 50) / (count - 1))
-        .clamp(0.0, cardWidth * 0.62)
+        .clamp(0.0, cardWidth * 0.30)
         .toDouble();
     var angle = step / radius;
     if (maxFanHeight != null) {

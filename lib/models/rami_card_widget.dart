@@ -4,7 +4,7 @@ import '../models/rami_card.dart';
 
 const double kCardRatio = 757 / 1060;
 const String ramiJokerAsset = 'asset/joker.jpg';
-const String ramiCardBackAsset = 'asset/Dos.jpg';
+const String ramiCardBackAsset = 'asset/card/dos.png';
 
 class RamiCardWidget extends StatelessWidget {
   final RamiCard card;
