@@ -477,7 +477,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
 
               final content = Column(
                 children: [
-                  _topBar(s, compact: isCompact),
+                  _topBar(compact: isCompact),
                   if (north != null) ...[
                     SizedBox(height: isCompact ? 2 : 4),
                     north,
@@ -573,7 +573,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
     }
   }
 
-  Widget _topBar(RamiGameState s, {required bool compact}) {
+  Widget _topBar({required bool compact}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
@@ -585,9 +585,6 @@ class _RamiTableState extends ConsumerState<RamiTable> {
             icon: const Icon(Icons.arrow_back_ios_new, size: 18),
             onPressed: _confirmQuit,
           ),
-          Text('Manche ${s.round}',
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(width: 6),
           Expanded(
             child: Align(
               alignment: Alignment.centerRight,

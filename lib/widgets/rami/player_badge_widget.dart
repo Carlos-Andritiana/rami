@@ -101,7 +101,7 @@ class PlayerBadge extends StatelessWidget {
                 child: Text(
                   seatCode,
                   style: TextStyle(
-                    fontSize: size * 0.43,
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: Colors.black,
                   ),

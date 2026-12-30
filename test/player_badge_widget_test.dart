@@ -88,4 +88,26 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('uses the same seat letter size for every player', (tester) async {
+    for (final seat in ['N', 'O', 'E', 'S']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: PlayerBadge(
+              seatCode: seat,
+              isTurn: false,
+              cardCount: 8,
+              score: 45,
+              badgePosition: ScoreBadgePosition.above,
+              size: 28,
+            ),
+          ),
+        ),
+      );
+
+      final text = tester.widget<Text>(find.text(seat));
+      expect(text.style?.fontSize, 16);
+    }
+  });
 }

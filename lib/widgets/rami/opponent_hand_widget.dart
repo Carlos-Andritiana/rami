@@ -35,8 +35,7 @@ class OpponentHandWidget extends StatelessWidget {
     this.cardWidth = defaultCardWidth,
   });
 
-  double get badgeSize =>
-      seat == OpponentSeat.north ? math.min(36, cardWidth) : 28;
+  double get badgeSize => math.min(36, cardWidth);
   double get fanLift => 0; // un adversaire ne soulève pas de carte
 
   double get fanCardWidth => cardWidth;
