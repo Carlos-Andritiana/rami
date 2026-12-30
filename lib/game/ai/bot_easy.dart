@@ -11,7 +11,8 @@ class BotEasy extends RamiBot {
   bool get usesLayOff => false;
 
   @override
-  bool shouldTakeDiscard(RamiGameState s) => Random().nextInt(100) < 15;
+  bool shouldTakeDiscard(RamiGameState s) =>
+      s.topDiscard != null && Random().nextInt(100) < 15;
 
   @override
   int chooseDiscard(RamiGameState s) {

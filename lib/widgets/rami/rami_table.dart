@@ -358,7 +358,9 @@ class _RamiTableState extends ConsumerState<RamiTable> {
             ? 'Distribution…'
             : myTurn
                 ? (s.phase == TurnPhase.draw
-                ? 'À toi ! Prends la défausse ou pioche (pénalité)'
+                ? (s.discardPile.isEmpty
+                    ? 'À toi ! Pioche une carte'
+                    : 'À toi ! Prends la défausse ou pioche (pénalité)')
                     : 'Pose des combinaisons, complète la table, puis défausse')
                 : 'Tour de ${seatCode(s.turn)}…';
 
@@ -452,7 +454,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                                   SizedBox(width: pileGap),
                                   DiscardPileWidget(
                                     cards: discardShown,
-                                    canTake: canDraw,
+                                    canTake: canDraw && s.discardPile.isNotEmpty,
                                     canDrop: canPlay,
                                     pileKey: _discardKey,
                                     cardWidth: pileCardWidth,

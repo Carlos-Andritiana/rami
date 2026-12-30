@@ -27,11 +27,10 @@ class RamiEngine {
         p.hand.add(cards.removeLast());
       }
     }
-    final discard = <RamiCard>[cards.removeLast()];
     final state = RamiGameState(
       players: players,
       drawPile: cards,
-      discardPile: discard,
+      discardPile: [],
       turn: 0,
       round: 1,
     );

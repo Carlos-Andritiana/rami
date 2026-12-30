@@ -20,9 +20,25 @@ void main() {
     );
 
     expect(state.players.map((player) => player.hand.length), everyElement(13));
-    expect(state.discardPile, hasLength(1));
-    expect(state.drawPile.length, 108 - 2 * RamiConstants.handSize - 1);
+    expect(state.discardPile, isEmpty);
+    expect(state.drawPile.length, 108 - 2 * RamiConstants.handSize);
     expect(state.round, 1);
+  });
+
+  test('first move must draw from the pile because discard is empty', () {
+    final state = RamiEngine.newGame(
+      [
+        RamiPlayer(id: 'a', name: 'A'),
+        RamiPlayer(id: 'b', name: 'B'),
+      ],
+      random: Random(1),
+    );
+
+    expect(state.discardPile, isEmpty);
+    expect(RamiEngine.drawFromDiscard(state), 'La défausse est vide.');
+    expect(RamiEngine.drawFromPile(state), isNull);
+    expect(state.phase, TurnPhase.play);
+    expect(state.players.first.hand, hasLength(14));
   });
 
   test('a player dealt at least three jokers wins immediately with 100 points',
