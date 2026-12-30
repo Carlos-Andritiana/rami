@@ -15,27 +15,29 @@ class RamiEngine {
   static RamiGameState newGame(
     List<RamiPlayer> players, {
     Random? random,
+    List<RamiCard>? deck,
   }) {
-    final deck = RamiDeck.shuffled(random);
+    final cards = deck != null ? List<RamiCard>.of(deck) : RamiDeck.shuffled(random);
     for (final p in players) {
       p.hand = [];
       p.opened = false;
     }
     for (var i = 0; i < RamiConstants.handSize; i++) {
       for (final p in players) {
-        p.hand.add(deck.removeLast());
+        p.hand.add(cards.removeLast());
       }
     }
-    final discard = <RamiCard>[deck.removeLast()];
+    final discard = <RamiCard>[cards.removeLast()];
     final state = RamiGameState(
       players: players,
-      drawPile: deck,
+      drawPile: cards,
       discardPile: discard,
       turn: 0,
       round: 1,
     );
     for (final p in players) {
       if (_checkJokerWin(state, p)) break;
+      if (_checkFullHandWin(state, p)) break;
     }
     return state;
   }
@@ -45,6 +47,25 @@ class RamiEngine {
     final jokers = s.activeHandOf(p).where((c) => c.isJoker).length;
     if (jokers < RamiConstants.jokerWinCount) return false;
     RamiScoring.jokerWin(s, p.id);
+    return true;
+  }
+
+  /// Main complète (7 spéciale + 6 restantes) dans la main active : victoire.
+  static bool _checkFullHandWin(RamiGameState s, RamiPlayer p) {
+    if (s.finished) return false;
+    final plan = RamiRules.findFullHandSubset(s.activeHandOf(p));
+    if (plan == null) return false;
+    final played = s.playedCardIds;
+    final melds = plan.melds;
+    for (final meld in melds) {
+      if (meld.cards.any((card) => played.contains(card.id))) return false;
+    }
+    s.table.addAll(melds);
+    s.cardOwners.addEntries(
+      melds.expand((meld) => meld.cards).map((card) => MapEntry(card.id, p.id)),
+    );
+    p.opened = true;
+    RamiScoring.fullHandWin(s, p.id);
     return true;
   }
 
@@ -66,7 +87,9 @@ class RamiEngine {
     }
     s.current.hand.add(s.drawPile.removeLast());
     s.phase = TurnPhase.play;
-    _checkJokerWin(s, s.current);
+    if (!_checkJokerWin(s, s.current)) {
+      _checkFullHandWin(s, s.current);
+    }
     s.version++;
     return null;
   }
@@ -77,7 +100,9 @@ class RamiEngine {
     if (s.discardPile.isEmpty) return 'La défausse est vide.';
     s.current.hand.add(s.discardPile.removeLast());
     s.phase = TurnPhase.play;
-    _checkJokerWin(s, s.current);
+    if (!_checkJokerWin(s, s.current)) {
+      _checkFullHandWin(s, s.current);
+    }
     s.version++;
     return null;
   }
@@ -101,9 +126,9 @@ class RamiEngine {
         if (idx < 0) return 'Carte introuvable dans ta main.';
         cards.add(p.hand[idx]);
       }
-      final m = RamiRules.arrange(cards);
-      if (m == null) return 'Combinaison invalide.';
-      melds.add(m);
+      final resolved = RamiRules.arrangeSelection(cards);
+      if (resolved == null) return 'Combinaison invalide.';
+      melds.addAll(resolved);
     }
     final total = melds.fold<int>(0, (a, m) => a + m.points);
     if (!p.opened && total < RamiConstants.openingPoints) {
@@ -116,8 +141,18 @@ class RamiEngine {
     p.score = min(RamiConstants.winningScore, p.score + total);
     p.opened = true;
     s.version++;
-    if (!_checkJokerWin(s, p) &&
-        p.score >= RamiConstants.winningScore) {
+    if (_checkJokerWin(s, p)) return null;
+    final owned = <RamiCard>[];
+    for (final meld in s.table) {
+      for (final card in meld.cards) {
+        if (s.cardOwners[card.id] == p.id) owned.add(card);
+      }
+    }
+    if (owned.length == 13 && RamiRules.findFullHand(owned) != null) {
+      RamiScoring.fullHandWin(s, p.id);
+      return null;
+    }
+    if (p.score >= RamiConstants.winningScore) {
       RamiScoring.settle(s, p.id);
     }
     return null;

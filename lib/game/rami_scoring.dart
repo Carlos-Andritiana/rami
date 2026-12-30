@@ -18,4 +18,12 @@ class RamiScoring {
     }
     settle(s, winnerId);
   }
+
+  /// Victoire par main complète (7 spéciale + 6 restantes valides).
+  static void fullHandWin(RamiGameState s, String winnerId) {
+    for (final p in s.players) {
+      if (p.id == winnerId) p.score = RamiConstants.winningScore;
+    }
+    settle(s, winnerId);
+  }
 }

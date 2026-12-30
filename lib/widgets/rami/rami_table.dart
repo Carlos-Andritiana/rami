@@ -291,12 +291,23 @@ class _RamiTableState extends ConsumerState<RamiTable> {
           (c) => _sel.contains(c.id) && !playedCardIds.contains(c.id),
         )
         .toList();
-    final selMeld = selCards.length >= 3 ? RamiRules.arrange(selCards) : null;
+    final selMeld = selCards.length >= 3
+        ? RamiRules.arrangeSelection(selCards)
+        : null;
+    final selGroups = selMeld
+            ?.map((meld) => meld.cards.map((card) => card.id).toList())
+            .toList() ??
+        const <List<int>>[];
+    int pointsOf(List<RamiCard> cards) =>
+        RamiRules.arrangeSelection(cards)
+            ?.fold<int>(0, (total, meld) => total + meld.points) ??
+        0;
     var stagedPts = 0;
     for (final g in _staged) {
-      stagedPts += RamiRules.arrange(_cardsOf(g, byId))?.points ?? 0;
+      stagedPts += pointsOf(_cardsOf(g, byId));
     }
-    final totalPts = stagedPts + (selMeld?.points ?? 0);
+    final selPts = pointsOf(selCards);
+    final totalPts = stagedPts + selPts;
 
     final others = [
       for (var k = 1; k < s.players.length; k++) (widget.myIndex + k) % s.players.length
@@ -505,6 +516,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                     selMeldOk: selMeld != null,
                     selCount: selCards.length,
                     selIds: selCards.map((c) => c.id).toList(),
+                    selGroups: selGroups,
                     totalPts: totalPts,
                     opened: me.opened,
                     hasAnything: _staged.isNotEmpty || selMeld != null,
@@ -662,6 +674,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
     required bool selMeldOk,
     required int selCount,
     required List<int> selIds,
+    required List<List<int>> selGroups,
     required int totalPts,
     required bool opened,
     required bool hasAnything,
@@ -709,7 +722,9 @@ class _RamiTableState extends ConsumerState<RamiTable> {
           btn('Trier', Icons.sort, _sort),
           btn('Combiner', Icons.layers, canPlay && selMeldOk
               ? () => setState(() {
-                    _staged.add(List<int>.of(selIds));
+                    for (final group in selGroups) {
+                      _staged.add(List<int>.of(group));
+                    }
                     _sel.clear();
                   })
               : null),
@@ -720,7 +735,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                 ? () {
                     final groups = <List<int>>[
                       ..._staged.map((g) => List<int>.of(g)),
-                      if (selMeldOk) List<int>.of(selIds),
+                      for (final group in selGroups) List<int>.of(group),
                     ];
                     final err = widget.actions.playMelds(groups);
                     if (err == null) {

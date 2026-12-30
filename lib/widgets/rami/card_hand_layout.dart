@@ -22,7 +22,7 @@ class CardHandLayout {
     }
     if (preferredCardWidth + (count - 1) * minOverlap <= available) {
       return preferredCardWidth;
-    }
+    } 
     const ratio = minOverlap / preferredCardWidth;
     final w = (available / (1 + (count - 1) * ratio))
         .clamp(compact ? 32.0 : 40.0, preferredCardWidth);

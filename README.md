@@ -41,7 +41,10 @@ service cloud.firestore {
 - Tour : prendre la défausse ou piocher une carte de pénalité → poser / compléter → défausser.
 - La partie se joue en une seule manche. Dès qu'un joueur a au moins 3 jokers dans sa main active (à la distribution ou après une pioche), il gagne immédiatement avec **100 points** ; les autres gardent leur score.
 - **Ouverture : 20 points** posés en une fois.
-- Brelan/carré (couleurs différentes, 1 joker max), suite (même couleur, As bas ou haut, 2 jokers max).
+- Combinaisons : **tri** (3 cartes de même valeur, couleurs différentes), **escalier** (3+ cartes consécutives de même couleur, As avant 2 ou après Roi), **quatri** (4 cartes de même valeur ou escalier de 4).
+- Jokers sauvages : remplacent une carte manquante au début, au milieu ou à la fin d'un escalier ; limites conservées (1 joker max dans un tri/quatri de valeur, 2 jokers max dans un escalier/quatri en escalier).
+- **Combinaison spéciale de 7 cartes** : un quatri (4 cartes) + un tri ou un escalier (3 cartes), sans réutiliser une même carte physique. Les **6 cartes restantes** doivent former deux tris, deux escaliers, un tri + un escalier, ou un escalier de 6.
+- **Main complète de 13 cartes** (7 spéciale + 6 restantes valides) : victoire immédiate à 100 points, détectée automatiquement à la distribution/pioche ou via la sélection de cartes. Les cartes posées restent des combinaisons `set`/`run` pour compatibilité.
 - Après ouverture : compléter n'importe quelle combinaison de la table. Les cartes posées restent visibles dans la main, mais ne peuvent plus être rejouées ni défaussées ; la table affiche uniquement le type et les points de chaque combinaison.
 - Barème des combinaisons : **3 cartes = 20 points, 4 cartes ou plus = 40 points** (plafonné). Le score du joueur est la somme de ses combinaisons posées, plafonné à 100. La partie se termine dès qu'un joueur atteint **100 points** ; le score le plus élevé gagne.
 
