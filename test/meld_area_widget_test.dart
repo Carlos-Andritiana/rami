@@ -26,6 +26,7 @@ void main() {
     expect(find.text('Aucune combinaison posée'), findsNothing);
     expect(find.byKey(areaKey), findsOneWidget);
     expect(find.byType(PlayingCardWidget), findsNothing);
+    expect(find.byType(DragTarget<int>), findsNothing);
   });
 
   testWidgets('keeps laid melds invisible and interactive', (tester) async {
@@ -47,6 +48,7 @@ void main() {
           child: MeldAreaWidget(
             melds: [meld],
             areaKey: GlobalKey(),
+            canDrop: true,
             onTapMeld: (_) => tapped = true,
             onDropCard: (_, __) {},
           ),

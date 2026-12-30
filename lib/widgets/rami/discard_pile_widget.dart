@@ -37,6 +37,7 @@ class DiscardPileWidget extends StatelessWidget {
       builder: (context, candidate, rejected) {
         final hover = candidate.isNotEmpty;
         return GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Column(
             mainAxisSize: MainAxisSize.min,

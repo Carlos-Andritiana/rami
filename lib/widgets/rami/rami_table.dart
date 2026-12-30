@@ -72,6 +72,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
   final List<int> _order = [];
   int? _hiddenId;
   bool _pendingDiscard = false;
+  bool _skipNextDiscardFlight = false;
   bool _sortBySuit = true;
   // Distribution animée : cartes déjà reçues par joueur
   bool _dealing = true;
@@ -172,9 +173,16 @@ class _RamiTableState extends ConsumerState<RamiTable> {
         });
         break;
       case RamiAnimKind.discard:
-        setState(() => _pendingDiscard = true);
+        final skipFlight = _skipNextDiscardFlight;
+        _skipNextDiscardFlight = false;
+        if (!skipFlight) {
+          setState(() => _pendingDiscard = true);
+        } else if (_pendingDiscard) {
+          setState(() => _pendingDiscard = false);
+        }
         RamiAudioService.play(RamiSound.place);
         RamiHapticsService.light();
+        if (skipFlight) break;
         flyCard(
           context: context,
           from: seat,
@@ -216,8 +224,10 @@ class _RamiTableState extends ConsumerState<RamiTable> {
     });
   }
 
-  void _discard(int id) {
+  void _discard(int id, {bool fromDrop = false}) {
+    _skipNextDiscardFlight = fromDrop;
     final err = widget.actions.discard(id);
+    if (err != null) _skipNextDiscardFlight = false;
     if (err == null) setState(() => _sel.remove(id));
     _toast(err);
   }
@@ -416,6 +426,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                                 child: MeldAreaWidget(
                                   melds: s.table,
                                   areaKey: _meldKey,
+                                  canDrop: canPlay,
                                   onTapMeld: (i) {
                                     if (selCards.length == 1) {
                                       _layOff(selCards.first.id, i);
@@ -448,7 +459,7 @@ class _RamiTableState extends ConsumerState<RamiTable> {
                                     onTap: () => _toast(
                                       widget.actions.drawDiscard(),
                                     ),
-                                    onDrop: _discard,
+                                    onDrop: (id) => _discard(id, fromDrop: true),
                                   ),
                                 ],
                                 ),

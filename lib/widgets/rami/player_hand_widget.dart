@@ -8,6 +8,19 @@ import 'card_fan_geometry.dart';
 import 'player_badge_widget.dart';
 import 'playing_card_widget.dart';
 
+const _dragFeedbackScale = 1.12;
+
+Offset _scaledDragAnchor(
+  Draggable<Object> draggable,
+  BuildContext context,
+  Offset position,
+) {
+  final anchor = childDragAnchorStrategy(draggable, context, position);
+  final box = context.findRenderObject() as RenderBox;
+  final center = box.size.center(Offset.zero);
+  return center + (anchor - center) * _dragFeedbackScale;
+}
+
 /// Main du joueur en éventail arrondi (comme dans la Belote) :
 /// les cartes des extrémités descendent et s'inclinent progressivement.
 /// Sélection au toucher + drag & drop.
@@ -118,14 +131,15 @@ class PlayerHandWidget extends StatelessWidget {
         body = Draggable<int>(
           data: c.id,
           maxSimultaneousDrags: 1,
+          dragAnchorStrategy: _scaledDragAnchor,
           feedback: Material(
             color: Colors.transparent,
             child: Transform.scale(
-              scale: 1.12,
+              scale: _dragFeedbackScale,
               child: PlayingCardWidget(card: c, width: cw, selected: true),
             ),
           ),
-          childWhenDragging: Opacity(opacity: 0.25, child: card),
+          childWhenDragging: Opacity(opacity: 0, child: card),
           child: body,
         );
       }

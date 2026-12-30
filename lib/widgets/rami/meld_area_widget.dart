@@ -8,6 +8,7 @@ class MeldAreaWidget extends StatelessWidget {
   final void Function(int meldIndex) onTapMeld;
   final void Function(int cardId, int meldIndex) onDropCard;
   final GlobalKey areaKey;
+  final bool canDrop;
 
   const MeldAreaWidget({
     super.key,
@@ -15,6 +16,7 @@ class MeldAreaWidget extends StatelessWidget {
     required this.onTapMeld,
     required this.onDropCard,
     required this.areaKey,
+    this.canDrop = true,
   });
 
   @override
@@ -41,7 +43,7 @@ class MeldAreaWidget extends StatelessWidget {
   Widget _meld(int i) {
     return DragTarget<int>(
       key: ValueKey('meld${melds[i].cards.first.id}-$i'),
-      onWillAcceptWithDetails: (_) => true,
+      onWillAcceptWithDetails: (_) => canDrop,
       onAcceptWithDetails: (d) => onDropCard(d.data, i),
       builder: (context, candidate, rejected) => GestureDetector(
         behavior: HitTestBehavior.opaque,
